@@ -183,6 +183,19 @@ come from the config. Review the file, then commit it.
 
 To try the recording tools by hand, without an agent, run `make inspect` in the demo. It opens the MCP Inspector.
 
+### Install the skill with skills.sh
+
+The skill can also be installed into your agent's own skills folder with the [skills](https://www.skills.sh/) CLI,
+from the app's folder:
+
+```bash
+npx skills add benedya/dejavu --skill record-journey               # asks which agents to install it for
+npx skills add benedya/dejavu --skill record-journey -a claude-code # Claude Code only, into .claude/skills
+```
+
+Add `-g` to install it for your user instead of this app, and run `npx skills update` to get a newer version. The skill
+only guides the agent: it records nothing without the Dejavu MCP server, so add that too, as shown above.
+
 ## Recording from the Claude in Chrome side panel
 
 Here Claude clicks in your own Chrome, and Dejavu checks the system and saves the journey. Claude reaches its own
