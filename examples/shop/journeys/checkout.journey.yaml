@@ -1,0 +1,83 @@
+journey: Guest checkout
+intent: A guest can buy something, and the order really exists afterwards
+
+vars:
+  email: guest+${run.id}@test.local
+
+steps:
+  - name: Open the catalog and see products
+    intent: A visitor can see what is for sale
+    do:
+      - goto: /catalog
+    expect:
+      ui:
+        - visible: { role: heading, name: Catalog }
+        - count: { testId: product-card, min: 1 }
+
+  - name: Add the first product to the cart
+    intent: The cart is stored on the server, not only in the browser
+    do:
+      - click: { testId: product-card, nth: 0, within: { role: button, name: Add to cart } }
+    expect:
+      ui:
+        - text: { testId: cart-count, equals: "1" }
+      state:
+        - connector: db
+          tool: sql_shop
+          args:
+            query: select quantity from cart_items where cart_id = '${captured.cartId}'
+          expect:
+            rows.length: 1
+            rows[0].quantity: 1
+    capture:
+      cartId: { from: attribute, target: { testId: cart-count }, attribute: data-cart-id }
+
+  - name: Check out as a guest
+    intent: Buying something does not require an account
+    do:
+      - click: { role: link, name: Cart }
+      - click: { role: button, name: Checkout }
+      - fill: { label: Email, value: "${vars.email}" }
+      - fill: { label: Card number, value: 4242 4242 4242 4242 }
+      - click: { role: button, name: Place order }
+    expect:
+      ui:
+        - url: { matches: "/orders/\\d+$" }
+        - visible: { role: heading, name: Thank you }
+        - text: { testId: cart-count, equals: "0" }
+    capture:
+      orderId: { from: url, regex: "/orders/(\\d+)$" }
+
+  - name: The order is stored with what was in the cart
+    expect:
+      state:
+        - connector: db
+          tool: sql_shop
+          args:
+            query: >-
+              select o.customer_email, o.total_cents, i.quantity, i.price_cents
+              from orders o join order_items i on i.order_id = o.id where o.id = '${captured.orderId}'
+          expect:
+            rows.length: 1
+            rows[0].customer_email: ${vars.email}
+            rows[0].quantity: 1
+            rows[0].total_cents: { gt: 0 }
+
+  - name: The order is confirmed
+    intent: A paid order is confirmed without anyone stepping in
+    notes: The order starts as pending. A background job confirms it about 2 seconds later.
+    expect:
+      state:
+        - connector: db
+          tool: sql_shop
+          args:
+            query: select status from orders where id = '${captured.orderId}'
+          expect:
+            rows[0].status: confirmed
+          within: 10s
+        - connector: api
+          tool: get
+          args: { path: "/api/orders/${captured.orderId}" }
+          expect:
+            status: 200
+            body.status: confirmed

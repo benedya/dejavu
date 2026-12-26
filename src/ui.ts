@@ -1,0 +1,44 @@
+import type { Action, Target, ToolCall, UiCheck } from './types.js'
+
+/** How the journey's actions and checks are described in reports and in the progress panel. */
+
+export const ACTION_TIMEOUT = 10_000
+export const NAVIGATION_TIMEOUT = 30_000
+export const UI_CHECK_TIMEOUT = 5_000
+
+export function describeTarget({ role, name, label, testId, text, css, hasText, nth, within }: Target): string {
+  const base = role
+    ? `${role}${name ? ` "${name}"` : ''}`
+    : label
+      ? `field "${label}"`
+      : testId
+        ? `[${testId}]`
+        : text
+          ? `text "${text}"`
+          : css
+  return `${base}${hasText ? ` with "${hasText}"` : ''}${nth === undefined ? '' : ` #${nth}`}${within ? ` > ${describeTarget(within)}` : ''}`
+}
+
+export function describeAction(action: Action): string {
+  if (action.goto !== undefined) return `goto ${action.goto}`
+  if (action.click) return `click ${describeTarget(action.click)}`
+  if (action.fill) return `fill ${describeTarget(action.fill)}`
+  if (action.select) return `select in ${describeTarget(action.select)}`
+  if (action.mcp) return describeToolCall(action.mcp)
+  return `press ${action.press!.key}`
+}
+
+/** A tool call of a page connector, such as `browser: browser_click getByRole('link', { name: 'Cart' })`. */
+export function describeToolCall({ connector, tool, args = {} }: ToolCall): string {
+  const shown = ['target', 'url', 'text', 'textGone', 'accessibleName', 'function'].find((key) => key in args)
+  return `${connector}: ${tool}${shown ? ` ${String(args[shown])}` : ''}`
+}
+
+export function describeUiCheck(check: UiCheck): string {
+  if (check.url) return 'page URL'
+  if (check.visible) return `${describeTarget(check.visible)} is visible`
+  if (check.hidden) return `${describeTarget(check.hidden)} is hidden`
+  if (check.text) return `text of ${describeTarget(check.text)}`
+  if (check.mcp) return describeToolCall(check.mcp)
+  return `count of ${describeTarget(check.count!)}`
+}

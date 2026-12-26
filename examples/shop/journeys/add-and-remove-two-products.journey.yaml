@@ -1,0 +1,92 @@
+journey: Add two products to the cart and remove them
+intent: A visitor can add two products to the cart and remove them again, and the cart stored on the server follows every change
+
+steps:
+  - name: Open the catalog
+    intent: A visitor can see the Enamel mug and the Canvas tote for sale
+    do:
+      - goto: /catalog
+    expect:
+      ui:
+        - visible: { role: heading, name: Catalog, exact: true }
+        - visible: { role: heading, name: Enamel mug, exact: true }
+        - visible: { role: heading, name: Canvas tote, exact: true }
+
+  - name: Add the Enamel mug and the Canvas tote to the cart
+    intent: Both products land in the cart, and the cart is stored on the server
+    notes: The products are picked by name, not by position in the catalog.
+    do:
+      - click: { testId: product-card, hasText: Enamel mug, within: { role: button, name: Add to cart } }
+      - click: { testId: product-card, hasText: Canvas tote, within: { role: button, name: Add to cart } }
+    expect:
+      ui:
+        - text: { testId: cart-count, equals: "2" }
+      state:
+        - connector: db
+          tool: sql_shop
+          args:
+            query: >-
+              select p.name, i.quantity from cart_items i
+              join products p on p.id = i.product_id
+              where i.cart_id = '${captured.cartId}' order by p.name
+          expect:
+            rows.length: 2
+            rows[0].name: Canvas tote
+            rows[0].quantity: 1
+            rows[1].name: Enamel mug
+            rows[1].quantity: 1
+    capture:
+      cartId: { from: attribute, target: { testId: cart-count }, attribute: data-cart-id }
+
+  - name: Open the cart and see both products
+    intent: The cart page shows what was added
+    notes: The Cart link's name includes the counter, such as "Cart 2", so it is matched as a substring.
+    do:
+      - click: { role: link, name: Cart }
+    expect:
+      ui:
+        - visible: { role: heading, name: Your cart, exact: true }
+        - count: { testId: cart-item, equals: 2 }
+        - visible: { text: "1 × Enamel mug" }
+        - visible: { text: "1 × Canvas tote" }
+
+  - name: Remove the Enamel mug from the cart
+    intent: Removing a product takes it out of the cart on the page and on the server
+    do:
+      - click: { role: button, name: Remove Enamel mug, exact: true }
+    expect:
+      ui:
+        - hidden: { text: Enamel mug }
+        - count: { testId: cart-item, equals: 1 }
+        - visible: { text: "1 × Canvas tote" }
+        - text: { testId: cart-count, equals: "1" }
+      state:
+        - connector: db
+          tool: sql_shop
+          args:
+            query: >-
+              select p.name, i.quantity from cart_items i
+              join products p on p.id = i.product_id
+              where i.cart_id = '${captured.cartId}' order by p.name
+          expect:
+            rows.length: 1
+            rows[0].name: Canvas tote
+            rows[0].quantity: 1
+
+  - name: Remove the Canvas tote from the cart
+    intent: Removing the last product leaves the cart empty on the page and on the server
+    notes: The database check runs after the page shows the empty cart, so it cannot pass before the removal has finished.
+    do:
+      - click: { role: button, name: Remove Canvas tote, exact: true }
+    expect:
+      ui:
+        - visible: { text: "Your cart is empty." }
+        - count: { testId: cart-item, equals: 0 }
+        - text: { testId: cart-count, equals: "0" }
+      state:
+        - connector: db
+          tool: sql_shop
+          args:
+            query: select product_id from cart_items where cart_id = '${captured.cartId}'
+          expect:
+            rows.length: 0

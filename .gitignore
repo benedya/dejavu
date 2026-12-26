@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+dejavu-report/
+.env
+.env.*
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.idea/
+.dejavu/
+build/
+.claude/
+record-journey.zip

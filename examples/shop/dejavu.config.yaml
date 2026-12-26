@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schema/config.schema.json
+# What every journey of the shop shares. A journey can add a connector, or replace one with the same name.
+baseUrl: ${env.APP_URL:-http://localhost:3000}
+journeys: journeys
+connectors:
+  browser: { builtin: playwright }   # Microsoft's Playwright MCP drives the page
+  db: { mcp: { url: "${env.OCTOQUERY_URL:-http://localhost:3100/mcp}" } }   # OctoQuery, read-only. make run-demo starts it.
+  api: { builtin: http, url: "${env.APP_URL:-http://localhost:3000}" }

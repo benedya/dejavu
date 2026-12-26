@@ -1,0 +1,1022 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Dejavu config",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "baseUrl": {
+      "type": "string",
+      "description": "App under test, for example ${env.APP_URL:-http://localhost:3000}."
+    },
+    "journeys": {
+      "type": "string",
+      "description": "Folder of the journeys, from this file. Recordings are saved here. Default: journeys."
+    },
+    "reportDir": {
+      "type": "string",
+      "description": "Folder for the reports, from this file. Default: dejavu-report."
+    },
+    "connectors": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/connector"
+      },
+      "description": "MCP servers that every journey may use, for example the browser and the database."
+    },
+    "http": {
+      "type": "object",
+      "properties": {
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Port of `dejavu mcp --http`. Default: 3333."
+        },
+        "tokenFile": {
+          "type": "string",
+          "description": "Where its secret token is kept, from this file. Default: .dejavu/token."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "target": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "ARIA role, for example button, link or heading. Preferred, together with `name`."
+        },
+        "name": {
+          "type": "string",
+          "description": "Accessible name. Only used together with `role`."
+        },
+        "label": {
+          "type": "string",
+          "description": "Text of the form label that belongs to the field."
+        },
+        "testId": {
+          "type": "string",
+          "description": "Value of the data-testid attribute."
+        },
+        "text": {
+          "type": "string",
+          "description": "Visible text of the element."
+        },
+        "css": {
+          "type": "string",
+          "description": "CSS selector. Last resort, because it breaks when the markup changes."
+        },
+        "exact": {
+          "type": "boolean",
+          "description": "Match name, label or text exactly instead of as a substring."
+        },
+        "hasText": {
+          "type": "string",
+          "description": "Keep only matches that contain this text, for example one product card out of many."
+        },
+        "nth": {
+          "type": "integer",
+          "description": "Which match to use when there are several. 0 is the first, -1 the last."
+        },
+        "within": {
+          "$ref": "#/definitions/target",
+          "description": "Narrow down to this target inside the element matched above."
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "role"
+          ]
+        },
+        {
+          "required": [
+            "label"
+          ]
+        },
+        {
+          "required": [
+            "testId"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "css"
+          ]
+        }
+      ],
+      "required": []
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "goto": {
+          "type": "string",
+          "description": "Path or URL to open."
+        },
+        "click": {
+          "$ref": "#/definitions/target"
+        },
+        "fill": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "description": "ARIA role, for example button, link or heading. Preferred, together with `name`."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name. Only used together with `role`."
+            },
+            "label": {
+              "type": "string",
+              "description": "Text of the form label that belongs to the field."
+            },
+            "testId": {
+              "type": "string",
+              "description": "Value of the data-testid attribute."
+            },
+            "text": {
+              "type": "string",
+              "description": "Visible text of the element."
+            },
+            "css": {
+              "type": "string",
+              "description": "CSS selector. Last resort, because it breaks when the markup changes."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Match name, label or text exactly instead of as a substring."
+            },
+            "hasText": {
+              "type": "string",
+              "description": "Keep only matches that contain this text, for example one product card out of many."
+            },
+            "nth": {
+              "type": "integer",
+              "description": "Which match to use when there are several. 0 is the first, -1 the last."
+            },
+            "within": {
+              "$ref": "#/definitions/target",
+              "description": "Narrow down to this target inside the element matched above."
+            },
+            "value": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "role"
+              ]
+            },
+            {
+              "required": [
+                "label"
+              ]
+            },
+            {
+              "required": [
+                "testId"
+              ]
+            },
+            {
+              "required": [
+                "text"
+              ]
+            },
+            {
+              "required": [
+                "css"
+              ]
+            }
+          ],
+          "required": [
+            "value"
+          ]
+        },
+        "select": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "description": "ARIA role, for example button, link or heading. Preferred, together with `name`."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name. Only used together with `role`."
+            },
+            "label": {
+              "type": "string",
+              "description": "Text of the form label that belongs to the field."
+            },
+            "testId": {
+              "type": "string",
+              "description": "Value of the data-testid attribute."
+            },
+            "text": {
+              "type": "string",
+              "description": "Visible text of the element."
+            },
+            "css": {
+              "type": "string",
+              "description": "CSS selector. Last resort, because it breaks when the markup changes."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Match name, label or text exactly instead of as a substring."
+            },
+            "hasText": {
+              "type": "string",
+              "description": "Keep only matches that contain this text, for example one product card out of many."
+            },
+            "nth": {
+              "type": "integer",
+              "description": "Which match to use when there are several. 0 is the first, -1 the last."
+            },
+            "within": {
+              "$ref": "#/definitions/target",
+              "description": "Narrow down to this target inside the element matched above."
+            },
+            "value": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Option value or label."
+            }
+          },
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "role"
+              ]
+            },
+            {
+              "required": [
+                "label"
+              ]
+            },
+            {
+              "required": [
+                "testId"
+              ]
+            },
+            {
+              "required": [
+                "text"
+              ]
+            },
+            {
+              "required": [
+                "css"
+              ]
+            }
+          ],
+          "required": [
+            "value"
+          ]
+        },
+        "press": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "description": "ARIA role, for example button, link or heading. Preferred, together with `name`."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name. Only used together with `role`."
+            },
+            "label": {
+              "type": "string",
+              "description": "Text of the form label that belongs to the field."
+            },
+            "testId": {
+              "type": "string",
+              "description": "Value of the data-testid attribute."
+            },
+            "text": {
+              "type": "string",
+              "description": "Visible text of the element."
+            },
+            "css": {
+              "type": "string",
+              "description": "CSS selector. Last resort, because it breaks when the markup changes."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Match name, label or text exactly instead of as a substring."
+            },
+            "hasText": {
+              "type": "string",
+              "description": "Keep only matches that contain this text, for example one product card out of many."
+            },
+            "nth": {
+              "type": "integer",
+              "description": "Which match to use when there are several. 0 is the first, -1 the last."
+            },
+            "within": {
+              "$ref": "#/definitions/target",
+              "description": "Narrow down to this target inside the element matched above."
+            },
+            "key": {
+              "type": "string",
+              "description": "Key to press, for example Enter or Control+A."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "key"
+          ]
+        },
+        "mcp": {
+          "$ref": "#/definitions/toolCall",
+          "description": "Call a tool of the page connector directly, for an action that has no short form, such as browser_hover."
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "description": "One UI action."
+    },
+    "uiCheck": {
+      "type": "object",
+      "properties": {
+        "visible": {
+          "$ref": "#/definitions/target",
+          "description": "At least one match is visible."
+        },
+        "hidden": {
+          "$ref": "#/definitions/target",
+          "description": "No match is visible."
+        },
+        "text": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "description": "ARIA role, for example button, link or heading. Preferred, together with `name`."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name. Only used together with `role`."
+            },
+            "label": {
+              "type": "string",
+              "description": "Text of the form label that belongs to the field."
+            },
+            "testId": {
+              "type": "string",
+              "description": "Value of the data-testid attribute."
+            },
+            "text": {
+              "type": "string",
+              "description": "Visible text of the element."
+            },
+            "css": {
+              "type": "string",
+              "description": "CSS selector. Last resort, because it breaks when the markup changes."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Match name, label or text exactly instead of as a substring."
+            },
+            "hasText": {
+              "type": "string",
+              "description": "Keep only matches that contain this text, for example one product card out of many."
+            },
+            "nth": {
+              "type": "integer",
+              "description": "Which match to use when there are several. 0 is the first, -1 the last."
+            },
+            "within": {
+              "$ref": "#/definitions/target",
+              "description": "Narrow down to this target inside the element matched above."
+            },
+            "equals": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "The whole value, ignoring extra whitespace."
+            },
+            "contains": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Part of the value."
+            },
+            "matches": {
+              "type": "string",
+              "description": "Regular expression."
+            }
+          },
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "role"
+              ]
+            },
+            {
+              "required": [
+                "label"
+              ]
+            },
+            {
+              "required": [
+                "testId"
+              ]
+            },
+            {
+              "required": [
+                "text"
+              ]
+            },
+            {
+              "required": [
+                "css"
+              ]
+            }
+          ],
+          "required": [],
+          "description": "Text of the one element matched."
+        },
+        "count": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "description": "ARIA role, for example button, link or heading. Preferred, together with `name`."
+            },
+            "name": {
+              "type": "string",
+              "description": "Accessible name. Only used together with `role`."
+            },
+            "label": {
+              "type": "string",
+              "description": "Text of the form label that belongs to the field."
+            },
+            "testId": {
+              "type": "string",
+              "description": "Value of the data-testid attribute."
+            },
+            "text": {
+              "type": "string",
+              "description": "Visible text of the element."
+            },
+            "css": {
+              "type": "string",
+              "description": "CSS selector. Last resort, because it breaks when the markup changes."
+            },
+            "exact": {
+              "type": "boolean",
+              "description": "Match name, label or text exactly instead of as a substring."
+            },
+            "hasText": {
+              "type": "string",
+              "description": "Keep only matches that contain this text, for example one product card out of many."
+            },
+            "nth": {
+              "type": "integer",
+              "description": "Which match to use when there are several. 0 is the first, -1 the last."
+            },
+            "within": {
+              "$ref": "#/definitions/target",
+              "description": "Narrow down to this target inside the element matched above."
+            },
+            "equals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "required": [
+                "role"
+              ]
+            },
+            {
+              "required": [
+                "label"
+              ]
+            },
+            {
+              "required": [
+                "testId"
+              ]
+            },
+            {
+              "required": [
+                "text"
+              ]
+            },
+            {
+              "required": [
+                "css"
+              ]
+            }
+          ],
+          "required": [],
+          "description": "Number of visible matches."
+        },
+        "url": {
+          "type": "object",
+          "properties": {
+            "equals": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "The whole value, ignoring extra whitespace."
+            },
+            "contains": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Part of the value."
+            },
+            "matches": {
+              "type": "string",
+              "description": "Regular expression."
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "The current URL. `equals` with a leading slash compares the path and query only."
+        },
+        "mcp": {
+          "$ref": "#/definitions/toolCall",
+          "description": "Call a tool of the page connector directly. Passes when the tool succeeds, for example browser_verify_value."
+        },
+        "within": {
+          "type": "string",
+          "description": "How long to keep retrying until this passes, for example 500ms, 10s or 1m. Default 5s.",
+          "pattern": "^\\d+(ms|s|m)$"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "visible"
+          ]
+        },
+        {
+          "required": [
+            "hidden"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "required": [
+            "count"
+          ]
+        },
+        {
+          "required": [
+            "url"
+          ]
+        },
+        {
+          "required": [
+            "mcp"
+          ]
+        }
+      ]
+    },
+    "capture": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "enum": [
+            "url",
+            "text",
+            "value",
+            "attribute",
+            "mcp"
+          ],
+          "description": "Where to read the value."
+        },
+        "target": {
+          "$ref": "#/definitions/target"
+        },
+        "call": {
+          "$ref": "#/definitions/toolCall",
+          "description": "When `from` is mcp: the tool of the page connector to read it from, such as browser_evaluate."
+        },
+        "attribute": {
+          "type": "string",
+          "description": "Attribute name, when `from` is attribute."
+        },
+        "regex": {
+          "type": "string",
+          "description": "Keep only the first group of this regular expression, or the whole match without a group."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from"
+      ]
+    },
+    "matcher": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "equals": {
+              "description": "Same value. Numbers and numeric text such as 12 and \"12\" are equal."
+            },
+            "contains": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ],
+              "description": "Text contains this, or a list has this item."
+            },
+            "matches": {
+              "type": "string",
+              "description": "Regular expression."
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Length of a list."
+            },
+            "exists": {
+              "const": true,
+              "description": "Present and not null."
+            },
+            "absent": {
+              "const": true,
+              "description": "Missing or null."
+            },
+            "gt": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Greater than."
+            },
+            "lt": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "description": "Less than."
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ]
+    },
+    "toolCall": {
+      "type": "object",
+      "properties": {
+        "connector": {
+          "type": "string",
+          "description": "Name of an entry in `connectors`."
+        },
+        "tool": {
+          "type": "string",
+          "description": "MCP tool to call."
+        },
+        "args": {
+          "type": "object",
+          "description": "Arguments for the tool. May use ${...} variables."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "connector",
+        "tool"
+      ]
+    },
+    "stateCheck": {
+      "type": "object",
+      "properties": {
+        "connector": {
+          "type": "string",
+          "description": "Name of an entry in `connectors`."
+        },
+        "tool": {
+          "type": "string",
+          "description": "MCP tool to call."
+        },
+        "args": {
+          "type": "object",
+          "description": "Arguments for the tool. May use ${...} variables."
+        },
+        "expect": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/matcher"
+          },
+          "description": "Path in the tool result, such as rows[0].status, and what it should be.",
+          "minProperties": 1
+        },
+        "within": {
+          "type": "string",
+          "description": "How long to keep retrying until this passes, for example 500ms, 10s or 1m. Default: check once.",
+          "pattern": "^\\d+(ms|s|m)$"
+        },
+        "capture": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Values to keep from the result: variable name, then path in the result.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "connector",
+        "tool",
+        "expect"
+      ]
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Plain-language description. It is the line shown in the report.",
+          "minLength": 1
+        },
+        "intent": {
+          "type": "string",
+          "description": "What this step proves, in business terms. For people and agents; the runner ignores it."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Anything that helps explain a failure. For people and agents; the runner ignores it."
+        },
+        "do": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/action"
+          },
+          "description": "UI actions, in order."
+        },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "ui": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/uiCheck"
+              },
+              "description": "What the page should show."
+            },
+            "state": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/stateCheck"
+              },
+              "description": "What the system behind the page should look like."
+            }
+          },
+          "additionalProperties": false
+        },
+        "capture": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/capture"
+          },
+          "description": "Values to read from the page, for use as ${captured.name} afterwards.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "fixtureStep": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Plain-language description. It is the line shown in the report.",
+          "minLength": 1
+        },
+        "intent": {
+          "type": "string",
+          "description": "What this step proves, in business terms. For people and agents; the runner ignores it."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Anything that helps explain a failure. For people and agents; the runner ignores it."
+        },
+        "call": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/toolCall"
+          },
+          "description": "Tools to call first, for example to add or delete test data."
+        },
+        "do": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/action"
+          },
+          "description": "UI actions, in order."
+        },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "ui": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/uiCheck"
+              },
+              "description": "What the page should show."
+            },
+            "state": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/stateCheck"
+              },
+              "description": "What the system behind the page should look like."
+            }
+          },
+          "additionalProperties": false
+        },
+        "capture": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/capture"
+          },
+          "description": "Values to read from the page, for use as ${captured.name} afterwards.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "connector": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mcp": {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "Program that starts an MCP server on stdio."
+                },
+                "args": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "env": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Environment for the server. Nothing else is passed on."
+                },
+                "cwd": {
+                  "type": "string",
+                  "description": "Folder to start it in. Default: where dejavu runs."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "command"
+              ]
+            },
+            "page": {
+              "type": "boolean",
+              "description": "This server drives the page instead of the built-in Playwright MCP, and speaks the same tools. `do`, page checks and captures then go through it."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "mcp"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mcp": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "description": "Streamable HTTP address of an MCP server."
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Headers."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "url"
+              ]
+            },
+            "page": {
+              "type": "boolean",
+              "description": "This server drives the page instead of the built-in Playwright MCP, and speaks the same tools. `do`, page checks and captures then go through it."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "mcp"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "builtin": {
+              "const": "playwright",
+              "description": "Microsoft's Playwright MCP server, which drives the browser for `do`, page checks and captures."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "builtin"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "builtin": {
+              "enum": [
+                "http"
+              ],
+              "description": "MCP server that ships with dejavu."
+            },
+            "url": {
+              "type": "string",
+              "description": "Base URL of the API."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "builtin",
+            "url"
+          ]
+        }
+      ]
+    }
+  }
+}

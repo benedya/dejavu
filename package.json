@@ -1,0 +1,40 @@
+{
+  "name": "dejavu",
+  "version": "0.1.0",
+  "description": "End-to-end testing for the UI and the system state behind it",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "dejavu": "bin/dejavu.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "schema",
+    "skills"
+  ],
+  "workspaces": [
+    "examples/shop"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node scripts/write-schema.js",
+    "test": "vitest run",
+    "prepack": "npm run build",
+    "pack": "npm pack --pack-destination build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@playwright/mcp": "0.0.88",
+    "@playwright/test": "^1.66.1",
+    "ajv": "^8.20.0",
+    "commander": "^15.1.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}

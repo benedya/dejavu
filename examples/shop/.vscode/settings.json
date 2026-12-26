@@ -1,0 +1,6 @@
+{
+  "yaml.schemas": {
+    "../../schema/journey.schema.json": "*.journey.yaml",
+    "../../schema/config.schema.json": "dejavu.config.yaml"
+  }
+}

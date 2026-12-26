@@ -1,0 +1,14 @@
+[
+  {
+    "name": "sql_shop",
+    "type": "postgres",
+    "label": "demo shop",
+    "description": "The demo shop's database (products, carts, cart_items, orders, order_items), through a read-only user.",
+    "host": "db",
+    "port": 5432,
+    "database": "shop",
+    "user": "dejavu_ro",
+    "password": "dejavu_ro",
+    "enableTLS": false
+  }
+]
