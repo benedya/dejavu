@@ -171,16 +171,16 @@ Sum up the step, then offer the choices:
      For data that the flow types in, such as an email, use `vars` with `${run.id}`. For a user or other test data from
      `dejavu/.env`, use its name, such as `${env.SHOP_BUYER_EMAIL}`, never its value.
    - Put what each step proves in `intent`, in the person's words. Use `notes` for context that would explain a failure.
-2. Call `save_journey`. In Chrome it also replays the journey in a clean browser. Otherwise run `npx dejavu run <file>`
+2. Call `save_journey`. In Chrome it also replays the journey in a clean browser. Otherwise run `npx dejavu run <name>`
    yourself, or ask the person to run it if you have no terminal. If the name is taken by a file
    that is not from this conversation, ask before you overwrite it.
 3. If the replay fails, read the report. If you wrote something down wrong, fix it and save again. If the app is wrong,
    leave the file as it is and say what you found.
 4. End with the result, the checks that you had to interpret, and the command that runs the journey without AI. Use the
-   path that `save_journey` returned:
+   journey's name, the file name that `save_journey` returned without `.journey.yaml`:
 
    > The journey is saved, and its first replay passed. Run it without AI, from the project folder:
    > ```
-   > npx dejavu run journeys/remove-from-cart.journey.yaml
+   > npx dejavu run remove-from-cart
    > ```
    > Add `--headed` to watch it.

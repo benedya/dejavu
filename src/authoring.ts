@@ -338,7 +338,8 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         parseJourney(yaml, inside, config)
         mkdirSync(dirname(file), { recursive: true })
         writeFileSync(file, yaml)
-        return `Saved ${inside}. Replay it with: npx dejavu run ${inside}\n\n${yaml}`
+        const name = relative(config.journeys, file).replace(/\.journey\.yaml$/, '')
+        return `Saved ${inside}. Replay it with: npx dejavu run ${name}\n\n${yaml}`
       },
     },
   ]

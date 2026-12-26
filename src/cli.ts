@@ -26,7 +26,7 @@ function findJourneys(paths: string[]): string[] {
       return SUFFIX.test(entry.name) ? [path] : []
     })
   const files = paths.flatMap((path) => {
-    if (!existsSync(path)) fail(`${path} does not exist`)
+    if (!existsSync(path)) fail(`${path} does not exist, here or in the journeys folder`)
     return statSync(path).isDirectory() ? walk(path) : [path]
   })
   if (files.length === 0) fail('No *.journey.yaml files found')
@@ -48,8 +48,21 @@ function config() {
   }
 }
 
-/** With no paths, the journeys folder from the config. */
-const pathsOrJourneys = (paths: string[]) => (paths.length ? paths : [config().journeys])
+/**
+ * With no paths, the journeys folder from the config. A path that does not exist here is looked for in the dejavu
+ * folder and in its journeys folder, by name too, so `open-channels` finds dejavu/journeys/open-channels.journey.yaml.
+ */
+function pathsOrJourneys(paths: string[]): string[] {
+  if (!paths.length) return [config().journeys]
+  return paths.map((path) => {
+    if (existsSync(path)) return path
+    const { root, journeys } = config()
+    const tries = [root, journeys].flatMap((folder) =>
+      ['', '.journey.yaml', '.journey.yml', '.journey.json'].map((suffix) => join(folder, path + suffix)),
+    )
+    return tries.find((file) => existsSync(file)) ?? path
+  })
+}
 
 function loadAll(files: string[]): Journey[] {
   const problems: string[] = []
@@ -87,7 +100,7 @@ const program = new Command('dejavu')
 program
   .command('run')
   .description('replay journeys in a browser and check the system state')
-  .argument('[paths...]', `journey files or folders. Default: journeys in ${CONFIG_FILE}`)
+  .argument('[paths...]', `journey names, files or folders, such as checkout. Default: journeys in ${CONFIG_FILE}`)
   .option('--headed', 'show the browser', false)
   .option('--delay <time>', 'with --headed: show the progress and each click, and wait after it, such as 2s', duration, 0)
   .option('--workers <n>', 'how many journeys to run at once', wholeNumber(1))
@@ -136,7 +149,7 @@ program
 program
   .command('validate')
   .description('check journey files without running them')
-  .argument('[paths...]', `journey files or folders. Default: journeys in ${CONFIG_FILE}`)
+  .argument('[paths...]', `journey names, files or folders, such as checkout. Default: journeys in ${CONFIG_FILE}`)
   .action((paths: string[]) => {
     const count = loadAll(findJourneys(pathsOrJourneys(paths))).length
     console.log(`${count} ${count === 1 ? 'journey is' : 'journeys are'} valid`)

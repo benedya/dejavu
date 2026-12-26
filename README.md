@@ -109,7 +109,7 @@ make test
 The shop is at <http://localhost:3000>. `make run-demo` also starts [OctoQuery](https://github.com/benedya/octoquery) at
 <http://localhost:3100/mcp>, built from a pinned commit, with the shop's read-only database user. The journeys check the
 database through it. Set `APP_PORT`, `DB_PORT` or `OCTOQUERY_PORT` if a port is taken, and then `APP_URL` or
-`OCTOQUERY_URL` for the journeys. `make stop-demo` stops everything. `make test JOURNEY=dejavu/journeys/checkout.journey.yaml`
+`OCTOQUERY_URL` for the journeys. `make stop-demo` stops everything. `make test JOURNEY=checkout`
 runs one journey, and `make watch` runs them in a visible browser with the progress panel.
 
 To see a backend failure that the page does not show, run `docker compose stop octoquery` and then the journeys again.
@@ -135,15 +135,18 @@ Run them in the app, or below it.
 
 ```text
 dejavu init                  add Dejavu to this app (--base-url, --journeys)
-dejavu run [paths...]        replay journeys, by default all in the journeys folder
+dejavu run [journeys...]     replay journeys, by default all in the journeys folder
                                 (--headed, --delay, --workers, --retries, --report-dir, --env-file)
-dejavu validate [paths...]   check files without running them
+dejavu validate [journeys...] check journeys without running them
 dejavu mcp                   recording server for an agent such as Claude Code (--headless)
 dejavu mcp --http            the same over HTTP, for the Claude in Chrome side panel (--port)
 dejavu token                 copy that server's secret token, and make one the first time
 dejavu skill [file]          write the record-journey skill as a zip, to upload in Claude
 dejavu serve <name> <url>    a built-in connector as an MCP server on stdio (http)
 ```
+
+A journey can be given by its name, such as `npx dejavu run checkout`, which finds
+`dejavu/journeys/checkout.journey.yaml` from anywhere in the app. A file or folder path works too.
 
 `run` writes the report folder with an HTML report, `junit.xml`, and for each failure a screenshot and a Playwright
 trace from Playwright MCP. Each journey gets its own Playwright MCP server and a fresh browser profile, so journeys can run

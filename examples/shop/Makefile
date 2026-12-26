@@ -15,7 +15,7 @@ dejavu/.env:
 stop-demo:
 	docker compose down
 
-# Replay every journey, or one: make test JOURNEY=dejavu/journeys/checkout.journey.yaml
+# Replay every journey, or one: make test JOURNEY=checkout
 test:
 	npx dejavu run $(JOURNEY)
 
