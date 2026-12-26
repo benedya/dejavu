@@ -80,6 +80,6 @@ test('takes baseUrl and connectors from the config, and lets a journey replace o
   expect(journey.baseUrl).toBe('http://app')
   expect(journey.connectors).toEqual({ browser: { builtin: 'playwright' }, api: { builtin: 'http', url: 'http://other' } })
   expect(() => parseJourney('journey: X\nsteps:\n  - name: A\n    do: [{ goto: / }]\n', 'x.journey.yaml', { connectors: defaults.connectors })).toThrow(
-    'needs baseUrl, here or in dejavu.config.yaml',
+    'needs baseUrl, here or in dejavu/config.yaml',
   )
 })

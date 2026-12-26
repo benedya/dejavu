@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { Argument, Command, InvalidArgumentError } from 'commander'
 import { authoringServer } from './authoring.js'
-import { CONFIG_FILE, ENV_FILE } from './config.js'
+import { CONFIG_FILE, ENV_FILE, FOLDER } from './config.js'
 import { InvalidJourney, loadConfig, loadJourney, missingEnv } from './load.js'
 import { init, writeSkill } from './setup.js'
 import { loadToken, startRemoteServer } from './remote.js'
@@ -44,8 +44,7 @@ function config() {
   try {
     return loadConfig()
   } catch (error) {
-    if (error instanceof InvalidJourney) fail(error.problems.join('\n'))
-    throw error
+    fail(error instanceof InvalidJourney ? error.problems.join('\n') : (error as Error).message)
   }
 }
 
@@ -170,9 +169,9 @@ program
 
 program
   .command('init')
-  .description(`add Dejavu to this app: ${CONFIG_FILE}, a journeys folder, git ignores and editor completion`)
+  .description(`add Dejavu to this app, all in a ${FOLDER}/ folder: the config, a journeys folder and git ignores`)
   .option('--base-url <url>', 'address of the app under test', '${env.APP_URL:-http://localhost:3000}')
-  .option('--journeys <folder>', 'folder for the journeys', 'journeys')
+  .option('--journeys <folder>', `folder for the journeys, inside ${FOLDER}/`, 'journeys')
   .action((options: { baseUrl: string; journeys: string }) => {
     for (const line of init(process.cwd(), options)) console.log(line)
     console.log(
@@ -199,10 +198,12 @@ program
 program
   .command('skill')
   .description('write the record-journey skill as a zip, to upload in Claude under Skills')
-  .argument('[file]', 'where to write it', 'record-journey.zip')
-  .action((file: string) => {
-    writeSkill(resolve(file))
-    console.log(`Wrote ${file}. Upload it in Claude under Skills.`)
+  .argument('[file]', `where to write it. Default: record-journey.zip in ${FOLDER}/`)
+  .action((given?: string) => {
+    const settings = config()
+    const file = given ? resolve(given) : join(settings.file ? settings.root : process.cwd(), 'record-journey.zip')
+    writeSkill(file)
+    console.log(`Wrote ${relative(process.cwd(), file)}. Upload it in Claude under Skills.`)
   })
 
 program

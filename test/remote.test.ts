@@ -35,7 +35,7 @@ let server: Awaited<ReturnType<typeof startRemoteServer>>
 let url: string
 
 beforeAll(async () => {
-  const config = resolveConfig(join(folder, 'dejavu.config.yaml'), {
+  const config = resolveConfig(join(folder, 'dejavu', 'config.yaml'), {
     baseUrl: 'http://127.0.0.1:1',
     connectors: { browser: { builtin: 'playwright' }, api: { builtin: 'http', url: 'http://127.0.0.1:1' } },
   })

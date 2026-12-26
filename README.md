@@ -21,8 +21,9 @@ connector that the app names:
 Dejavu decides what to call, in which order, and whether the answer passes. So a journey can test anything that has
 an MCP server, and recording with an agent and replaying in CI use the same tools.
 
-Dejavu is installed into the app it tests. Everything about that app, such as its address and its connectors, lives
-in the app's `dejavu.config.yaml`. The framework only records and replays journeys.
+Dejavu is installed into the app it tests. Everything Dejavu keeps in that app is in one `dejavu/` folder: the config
+with the app's address and connectors, the journeys, the test data and the reports. The framework only records and
+replays journeys.
 
 | Folder | What it is |
 | --- | --- |
@@ -40,46 +41,57 @@ npx playwright install chromium             # once per computer
 npx dejavu init
 ```
 
-`init` writes `dejavu.config.yaml`, makes a `journeys/` folder, adds `dejavu-report/`, `.dejavu/` and `.env.dejavu` to
-`.gitignore`, and sets the schemas in `.vscode/settings.json` so the editor completes journeys. Then add your connectors:
+`init` makes the `dejavu/` folder and puts everything inside it. Nothing outside the folder changes:
+
+```
+dejavu/
+  config.yaml      the app's address and connectors
+  journeys/        the journeys, read by `run`, and where recordings are saved
+  .env             test data, such as users and passwords (git ignores it)
+  report/          reports of the last run (git ignores it)
+  .token           the side panel's token (git ignores it)
+  .gitignore       made by init, for the three above
+```
+
+Then add your connectors. Paths in the config are from the `dejavu/` folder:
 
 ```yaml
-# dejavu.config.yaml
+# dejavu/config.yaml
 baseUrl: ${env.APP_URL:-http://localhost:3000}
-journeys: journeys                 # read by `run`, and where recordings are saved
-reportDir: dejavu-report        # default
+journeys: journeys                 # default
+reportDir: report                  # default
 connectors:
   browser: { builtin: playwright }
   db: { mcp: { url: "${env.OCTOQUERY_URL:-http://localhost:3100/mcp}" } }
   api: { builtin: http, url: "${env.APP_URL:-http://localhost:3000}" }
-http: { port: 3333, tokenFile: .dejavu/token }   # defaults, for recording from the side panel
+http: { port: 3333, tokenFile: .token }   # defaults, for recording from the side panel
 ```
 
 Every journey gets `baseUrl` and these connectors. A journey can still set its own `baseUrl`, add a connector, or replace
-one by using the same name. Commands find the config by looking in the current folder and then in each parent, the way git
-finds `.git`.
+one by using the same name. Commands find `dejavu/config.yaml` by looking in the current folder and then in each parent,
+the way git finds `.git`. An app that still has `dejavu.config.yaml` in its root gets told what to move where.
 
 ### Test data and secrets
 
-Test users, passwords and other test data go in `.env.dejavu`, next to the config, as `NAME=value` lines. Git ignores
+Test users, passwords and other test data go in `dejavu/.env`, next to the config, as `NAME=value` lines. Git ignores
 it, and a variable that is set in the environment, as in CI, wins over the file. A journey uses a value as
 `${env.SHOP_BUYER_PASSWORD}`.
 
 ```bash
-# .env.dejavu
+# dejavu/.env
 SHOP_BUYER_EMAIL=ada@shop.test
 SHOP_BUYER_PASSWORD=ada-demo-password
 ```
 
-- **What the agent sees:** while recording, the agent gets the names in `.env.dejavu`, never the values, so give them
+- **What the agent sees:** while recording, the agent gets the names in `dejavu/.env`, never the values, so give them
   names that say what they are, such as `SHOP_BUYER_EMAIL`. It types `${env.SHOP_BUYER_PASSWORD}`, and Dejavu fills in the value just before the browser gets it.
-- **Masking:** every value in `.env.dejavu`, and every `${env.X}` that a journey types or checks, is replaced with `***`
+- **Masking:** every value in `dejavu/.env`, and every `${env.X}` that a journey types or checks, is replaced with `***`
   in the console, the reports, the progress panel, browser traces and everything that goes back to the agent, page
   snapshots and database results included. Addresses such as `baseUrl` and connector URLs stay readable, and so do values
   shorter than 4 characters, so that a value such as `1` does not garble the output. Screenshots and videos cannot be
   masked, so a value that shows on the page, such as an email, can be seen in the screenshot of a failure.
 - **Missing values:** a run stops before its first step, and names the variables it needs.
-- **From the side panel:** a journey may use only the names in `.env.dejavu`, not the rest of the environment.
+- **From the side panel:** a journey may use only the names in `dejavu/.env`, not the rest of the environment.
 
 ## Try the demo
 
@@ -97,7 +109,7 @@ make test
 The shop is at <http://localhost:3000>. `make run-demo` also starts [OctoQuery](https://github.com/benedya/octoquery) at
 <http://localhost:3100/mcp>, built from a pinned commit, with the shop's read-only database user. The journeys check the
 database through it. Set `APP_PORT`, `DB_PORT` or `OCTOQUERY_PORT` if a port is taken, and then `APP_URL` or
-`OCTOQUERY_URL` for the journeys. `make stop-demo` stops everything. `make test JOURNEY=journeys/checkout.journey.yaml`
+`OCTOQUERY_URL` for the journeys. `make stop-demo` stops everything. `make test JOURNEY=dejavu/journeys/checkout.journey.yaml`
 runs one journey, and `make watch` runs them in a visible browser with the progress panel.
 
 To see a backend failure that the page does not show, run `docker compose stop octoquery` and then the journeys again.
@@ -112,7 +124,7 @@ their account.
 | `alan@shop.test` | `alan-demo-password` |
 
 The signed-in journey starts on the login page and signs in with `SHOP_BUYER_EMAIL` and `SHOP_BUYER_PASSWORD` from
-`.env.dejavu`, which `make run-demo` copies from `.env.dejavu.example` the first time. Edit that file, or set the variables, to sign in as Grace. A user keeps one cart
+`dejavu/.env`, which `make run-demo` copies from `dejavu/.env.example` the first time. Edit that file, or set the variables, to sign in as Grace. A user keeps one cart
 between visits, so journeys that run at the same time should each sign in as a different user. The users
 are created with a fresh database: after pulling this change, run `docker compose down -v` in `examples/shop` once,
 which deletes the demo's data, and then `make run-demo`.
@@ -150,7 +162,7 @@ Exit codes: 0 all passed, 1 a journey failed, 2 the journeys could not run.
 
 ## Journey format
 
-[checkout.journey.yaml](examples/shop/journeys/checkout.journey.yaml) is a complete example. The
+[checkout.journey.yaml](examples/shop/dejavu/journeys/checkout.journey.yaml) is a complete example. The
 [JSON Schema](schema/journey.schema.json) describes every field, and
 [another one](schema/config.schema.json) describes the config.
 
@@ -242,11 +254,11 @@ connectors from the internet, so this needs a tunnel. The demo's Makefile uses [
 npx dejavu mcp --http                    # first terminal: the server, on this computer only (make serve)
 zrok share public http://127.0.0.1:3333     # second terminal: prints the public address (make tunnel)
 npx dejavu token                         # copies the secret token (make token)
-npx dejavu skill                         # writes record-journey.zip (make skill)
+npx dejavu skill                         # writes dejavu/record-journey.zip (make skill)
 ```
 
 Add a custom connector in Claude with the public address plus `/mcp`, and the token as its API key. Upload
-`record-journey.zip` in Claude under Skills, so that Claude records one step at a time. It is the same skill as above.
+`dejavu/record-journey.zip` in Claude under Skills, so that Claude records one step at a time. It is the same skill as above.
 Stop the tunnel when you are done: whoever has the token can read the test database and save journeys in the journeys
 folder.
 

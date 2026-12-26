@@ -128,7 +128,7 @@ export function maskFiles(folder: string, mask: Mask): string[] {
 }
 
 /**
- * The values to hide: every variable in the app's .env.dejavu, and every ${env.X} that a journey types or checks.
+ * The values to hide: every variable in the app's dejavu/.env, and every ${env.X} that a journey types or checks.
  * Addresses, such as a baseUrl that a step happens to use, stay readable.
  */
 export function secretsFor(

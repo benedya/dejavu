@@ -2,16 +2,18 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { storedZip } from './browser.js'
-import { CONFIG_FILE } from './config.js'
+import { CONFIG_FILE, FOLDER, IGNORED } from './config.js'
 
 const PACKAGE = fileURLToPath(new URL('..', import.meta.url))
 const posix = (path: string) => path.split('\\').join('/')
 
-/** Adds Dejavu to an app: the config, the journeys folder, git ignores and editor completion. Returns what it did. */
+/** Adds Dejavu to an app, all inside its dejavu folder: the config, journeys and git ignores. Returns what it did. */
 export function init(root: string, { baseUrl, journeys }: { baseUrl: string; journeys: string }): string[] {
   const done: string[] = []
-  const schemas = posix(relative(root, join(PACKAGE, 'schema')))
-  const local = schemas.startsWith('.') ? schemas : `./${schemas}`
+  const folder = join(root, FOLDER)
+  mkdirSync(folder, { recursive: true })
+  const schemas = posix(relative(folder, join(PACKAGE, 'schema')))
+  const shown = (path: string) => posix(relative(root, path))
 
   const config = join(root, CONFIG_FILE)
   if (existsSync(config)) done.push(`${CONFIG_FILE} already exists, left as it is`)
@@ -21,6 +23,7 @@ export function init(root: string, { baseUrl, journeys }: { baseUrl: string; jou
       [
         `# yaml-language-server: $schema=${schemas}/config.schema.json`,
         '# What every journey of this app shares. A journey can add a connector, or replace one with the same name.',
+        '# Paths are from this folder. Test data, such as users and passwords, goes in .env next to this file.',
         `baseUrl: ${baseUrl}`,
         `journeys: ${journeys}`,
         'connectors:',
@@ -32,35 +35,19 @@ export function init(root: string, { baseUrl, journeys }: { baseUrl: string; jou
     done.push(`Wrote ${CONFIG_FILE}`)
   }
 
-  const folder = join(root, journeys)
-  if (!existsSync(folder)) {
-    mkdirSync(folder, { recursive: true })
-    done.push(`Made ${journeys}/`)
+  const journeysFolder = join(folder, journeys)
+  if (!existsSync(journeysFolder)) {
+    mkdirSync(journeysFolder, { recursive: true })
+    done.push(`Made ${shown(journeysFolder)}/`)
   }
 
-  const ignore = join(root, '.gitignore')
+  // The folder ignores its own reports, token and test data, so nothing outside it changes.
+  const ignore = join(folder, '.gitignore')
   const present = existsSync(ignore) ? readFileSync(ignore, 'utf8') : ''
-  const missing = ['dejavu-report/', '.dejavu/', '.env.dejavu'].filter((line) => !present.split('\n').includes(line))
+  const missing = IGNORED.filter((line) => !present.split('\n').includes(line))
   if (missing.length) {
     writeFileSync(ignore, `${present}${present && !present.endsWith('\n') ? '\n' : ''}${missing.join('\n')}\n`)
-    done.push(`Added ${missing.join(' and ')} to .gitignore`)
-  }
-
-  // VS Code with the YAML extension then completes and checks journeys, without a $schema line in each file.
-  const settings = join(root, '.vscode', 'settings.json')
-  try {
-    const current = existsSync(settings) ? (JSON.parse(readFileSync(settings, 'utf8')) as Record<string, unknown>) : {}
-    const yamlSchemas = (current['yaml.schemas'] ?? {}) as Record<string, unknown>
-    current['yaml.schemas'] = {
-      ...yamlSchemas,
-      [`${local}/journey.schema.json`]: '*.journey.yaml',
-      [`${local}/config.schema.json`]: CONFIG_FILE,
-    }
-    mkdirSync(join(root, '.vscode'), { recursive: true })
-    writeFileSync(settings, `${JSON.stringify(current, null, 2)}\n`)
-    done.push('Set the journey schema in .vscode/settings.json')
-  } catch {
-    done.push('.vscode/settings.json is not plain JSON, so the schema was not added there')
+    done.push(`Git ignores ${missing.map((line) => `${FOLDER}/${line}`).join(', ')}`)
   }
   return done
 }

@@ -47,13 +47,13 @@ If you have both sets, ask once which browser to use. If you have neither, say t
    product in the cart or a signed-in user, say so: the replay starts with a clean browser. Offer to clear them, or to
    record the steps that get there.
    **Own browser:** call `start_journey`, with `vars` for data that the flow types in. The app's address and its connectors
-   come from `dejavu.config.yaml`, so leave `baseUrl` out unless the person names another app. Use `add_connector`
+   come from `dejavu/config.yaml`, so leave `baseUrl` out unless the person names another app. Use `add_connector`
    only for a server that the config does not have.
-   **Test data:** `get_started` and `start_journey` list the names in the app's `.env.dejavu`, such as
+   **Test data:** `get_started` and `start_journey` list the names in the app's `dejavu/.env`, such as
    `${env.SHOP_BUYER_EMAIL}` and `${env.SHOP_BUYER_PASSWORD}`. The names say what each is for. When the flow signs in,
    offer the users listed there, for example "Sign in as the buyer?", and type the names as they are.
    Their values are never shown to you: Dejavu fills them in. Never ask the person for a password or another secret in
-   the chat, and never write one in a file. If the app has no name for it, ask the person to add one to `.env.dejavu`,
+   the chat, and never write one in a file. If the app has no name for it, ask the person to add one to `dejavu/.env`,
    and wait.
    **Chrome:** you click in the person's own browser, so Dejavu cannot fill a secret in for you there. Ask the person to
    sign in themselves, then write the sign-in steps with the names, so the replay signs in on its own.
@@ -160,7 +160,7 @@ Sum up the step, then offer the choices:
 1. **Chrome:** write the journey, following the example from `get_started`. **Own browser:** the tools wrote it already, so
    go to 2. These rules hold for both:
    - [references/step-example.md](references/step-example.md) shows a complete step with every kind of check.
-   - Leave out `baseUrl` and `connectors`: every journey takes them from `dejavu.config.yaml`. Use paths such as
+   - Leave out `baseUrl` and `connectors`: every journey takes them from `dejavu/config.yaml`. Use paths such as
      `/catalog` in `goto`, and start with one. The replay starts with a clean browser: no cart, no cookies, not signed in.
    - One recorded step is one entry in `steps`: the action in `do`, page checks in `expect.ui`, backend checks in
      `expect.state`. They always run in that order, with `capture` between the last two.
@@ -169,7 +169,7 @@ Sum up the step, then offer the choices:
      its change arrived, such as the cart count. Keep them together only if the person wants to test fast clicking.
    - A value that changes per run is never a literal. Read it from the page with `capture` and use `${captured.name}`.
      For data that the flow types in, such as an email, use `vars` with `${run.id}`. For a user or other test data from
-     `.env.dejavu`, use its name, such as `${env.SHOP_BUYER_EMAIL}`, never its value.
+     `dejavu/.env`, use its name, such as `${env.SHOP_BUYER_EMAIL}`, never its value.
    - Put what each step proves in `intent`, in the person's words. Use `notes` for context that would explain a failure.
 2. Call `save_journey`. In Chrome it also replays the journey in a clean browser. Otherwise run `npx dejavu run <file>`
    yourself, or ask the person to run it if you have no terminal. If the name is taken by a file

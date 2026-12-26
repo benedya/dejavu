@@ -1,0 +1,6 @@
+report/
+.token
+.env
+record-journey.zip
+# The demo test data is not secret, so its example is committed.
+!.env.example

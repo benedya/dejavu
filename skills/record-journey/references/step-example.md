@@ -1,7 +1,7 @@
 # Example of a step
 
 One action on a certain product, a page check, a value read from the page, and a database check that uses it. The app's
-`dejavu.config.yaml` has `browser: { builtin: playwright }` for the page and `db` for the database, which is
+`dejavu/config.yaml` has `browser: { builtin: playwright }` for the page and `db` for the database, which is
 OctoQuery: its tools take the whole query as text.
 
 ```yaml

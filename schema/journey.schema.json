@@ -21,14 +21,14 @@
     },
     "baseUrl": {
       "type": "string",
-      "description": "App under test. Default: baseUrl in dejavu.config.yaml."
+      "description": "App under test. Default: baseUrl in dejavu/config.yaml."
     },
     "connectors": {
       "type": "object",
       "additionalProperties": {
         "$ref": "#/definitions/connector"
       },
-      "description": "MCP servers this journey uses, on top of those in dejavu.config.yaml. One with the same name replaces it."
+      "description": "MCP servers this journey uses, on top of those in dejavu/config.yaml. One with the same name replaces it."
     },
     "vars": {
       "type": "object",

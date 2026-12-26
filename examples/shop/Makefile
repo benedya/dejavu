@@ -1,21 +1,21 @@
-# The demo shop uses Dejavu like any other app: its settings are in dejavu.config.yaml.
+# The demo shop uses Dejavu like any other app: everything it keeps is in the dejavu/ folder.
 PORT ?= 3333
 JOURNEY ?=
 
 .PHONY: run-demo stop-demo test watch inspect serve tunnel token skill
 
 # Start the shop with its database and OctoQuery, and wait until it answers on http://localhost:3000.
-run-demo: .env.dejavu
+run-demo: dejavu/.env
 	docker compose up -d --build --wait
 
 # The journeys' test data, such as the buyer's sign-in. An existing file is kept.
-.env.dejavu:
-	cp .env.dejavu.example .env.dejavu
+dejavu/.env:
+	cp dejavu/.env.example dejavu/.env
 
 stop-demo:
 	docker compose down
 
-# Replay every journey, or one: make test JOURNEY=journeys/checkout.journey.yaml
+# Replay every journey, or one: make test JOURNEY=dejavu/journeys/checkout.journey.yaml
 test:
 	npx dejavu run $(JOURNEY)
 

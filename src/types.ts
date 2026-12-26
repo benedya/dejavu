@@ -89,7 +89,7 @@ export interface Journey {
   journey: string
   intent?: string
   notes?: string
-  /** Always set once loaded: the journey's own, or the one in dejavu.config.yaml. */
+  /** Always set once loaded: the journey's own, or the one in dejavu/config.yaml. */
   baseUrl?: string
   connectors?: Record<string, Connector>
   vars?: Record<string, Scalar>

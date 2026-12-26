@@ -16,7 +16,7 @@
     },
     "reportDir": {
       "type": "string",
-      "description": "Folder for the reports, from this file. Default: dejavu-report."
+      "description": "Folder for the reports, from this file. Default: report."
     },
     "connectors": {
       "type": "object",
@@ -35,7 +35,7 @@
         },
         "tokenFile": {
           "type": "string",
-          "description": "Where its secret token is kept, from this file. Default: .dejavu/token."
+          "description": "Where its secret token is kept, from this file. Default: .token."
         }
       },
       "additionalProperties": false

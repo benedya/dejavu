@@ -4,7 +4,7 @@ import { parseEnv } from 'node:util'
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv'
 import { LineCounter, isNode, parseDocument } from 'yaml'
 import { references } from './interpolate.js'
-import { CONFIG_FILE, ENV_FILE, findConfigFile, resolveConfig, type Config, type ConfigFile } from './config.js'
+import { CONFIG_FILE, ENV_NAME, findConfigFile, resolveConfig, type Config, type ConfigFile } from './config.js'
 import { configSchema, definitions, journeySchema } from './schema.js'
 import { isPageConnector, type Journey, type Step } from './types.js'
 
@@ -274,9 +274,9 @@ export function parseJourney(text: string, file: string, defaults?: Defaults): J
   return journey!
 }
 
-/** Loads the app's .env.dejavu into the environment, without replacing what is set there. Returns its names. */
+/** Loads the app's dejavu/.env into the environment, without replacing what is set there. Returns its names. */
 function loadEnvFile(root: string): string[] {
-  const file = join(root, ENV_FILE)
+  const file = join(root, ENV_NAME)
   if (!existsSync(file)) return []
   const values = parseEnv(readFileSync(file, 'utf8'))
   for (const [key, value] of Object.entries(values)) if (process.env[key] === undefined) process.env[key] = value
@@ -285,7 +285,7 @@ function loadEnvFile(root: string): string[] {
 
 const configs = new Map<string, Config>()
 
-/** The config that applies in a folder: the nearest dejavu.config.yaml above it, or the defaults. */
+/** The config that applies in a folder: the nearest dejavu/config.yaml above it, or the defaults. */
 export function loadConfig(from = process.cwd()): Config {
   const file = findConfigFile(from)
   const key = file ?? `none:${from}`
@@ -293,8 +293,8 @@ export function loadConfig(from = process.cwd()): Config {
   if (!config) {
     const shown = file && relative(process.cwd(), file)
     const raw = file ? parseYaml<ConfigFile>(readFileSync(file, 'utf8'), shown!, (value) => schemaProblems(validateConfig, value ?? {})) : {}
-    const root = file ? dirname(file) : from
-    config = resolveConfig(file, raw ?? {}, from, loadEnvFile(root))
+    // Only the dejavu folder's .env: an app's own .env in its root may hold anything.
+    config = resolveConfig(file, raw ?? {}, from, file ? loadEnvFile(dirname(file)) : [])
     configs.set(key, config)
   }
   return config

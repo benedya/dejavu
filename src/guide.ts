@@ -6,7 +6,7 @@ const read = (file: string) => readFileSync(new URL(`../skills/record-journey/${
 /** The whole skill in one text, because an agent that gets it from a tool cannot open the files it links to. */
 export const guide = () => [read('SKILL.md'), read('references/step-example.md')].join('\n')
 
-/** What the app gives the recording agent: the names in .env.dejavu, never their values. */
+/** What the app gives the recording agent: the names in dejavu/.env, never their values. */
 export function appGuide(config: Pick<Config, 'envKeys'>): string {
   const lines: string[] = []
   if (config.envKeys.length)

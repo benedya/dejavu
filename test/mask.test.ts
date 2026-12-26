@@ -54,11 +54,11 @@ describe('what is secret', () => {
   } as unknown as Journey
   const env = { APP_URL: 'http://localhost:3000', BUYER_EMAIL: 'ada@shop.test', BUYER_PASSWORD: 'pw-1234', COUPON: 'WELCOME10' }
 
-  it('hides what a journey types and what .env.dejavu holds, but not addresses', () => {
+  it('hides what a journey types and what dejavu/.env holds, but not addresses', () => {
     expect(secretsFor(journey, ['COUPON'], env).sort()).toEqual(['WELCOME10', 'ada@shop.test', 'pw-1234'])
   })
 
-  it('lets a journey from the side panel use only the names in .env.dejavu', () => {
+  it('lets a journey from the side panel use only the names in dejavu/.env', () => {
     expect(() => assertAllowed(journey, ['BUYER_EMAIL', 'BUYER_PASSWORD'])).toThrow('${env.APP_URL} is not allowed here')
     const signIn = { journey: 'J', steps: [{ ...journey.steps[0]!, do: journey.steps[0]!.do!.slice(1) }] } as Journey
     expect(() => assertAllowed(signIn, ['BUYER_EMAIL', 'BUYER_PASSWORD'])).not.toThrow()

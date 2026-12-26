@@ -226,10 +226,10 @@ export const journeySchema: Schema = {
       journey: string('Name of the flow.', { minLength: 1 }),
       intent: string('What this journey proves, in business terms. The runner ignores it.'),
       notes: string('Background for people and agents. The runner ignores it.'),
-      baseUrl: string('App under test. Default: baseUrl in dejavu.config.yaml.'),
+      baseUrl: string('App under test. Default: baseUrl in dejavu/config.yaml.'),
       connectors: mapOf(
         ref('connector'),
-        'MCP servers this journey uses, on top of those in dejavu.config.yaml. One with the same name replaces it.',
+        'MCP servers this journey uses, on top of those in dejavu/config.yaml. One with the same name replaces it.',
       ),
       vars: { ...mapOf(scalar, 'Values made once per run, for example guest+${run.id}@test.local.'), ...variableName },
       setup: list('fixtureStep', 'Runs before the steps.'),
@@ -241,7 +241,7 @@ export const journeySchema: Schema = {
   definitions,
 }
 
-/** dejavu.config.yaml: what every journey of the app shares, and where things are kept. */
+/** dejavu/config.yaml: what every journey of the app shares, and where things are kept. */
 export const configSchema: Schema = {
   $schema: 'http://json-schema.org/draft-07/schema#',
   title: 'Dejavu config',
@@ -249,11 +249,11 @@ export const configSchema: Schema = {
     $schema: { type: 'string' },
     baseUrl: string('App under test, for example ${env.APP_URL:-http://localhost:3000}.'),
     journeys: string('Folder of the journeys, from this file. Recordings are saved here. Default: journeys.'),
-    reportDir: string('Folder for the reports, from this file. Default: dejavu-report.'),
+    reportDir: string('Folder for the reports, from this file. Default: report.'),
     connectors: mapOf(ref('connector'), 'MCP servers that every journey may use, for example the browser and the database.'),
     http: object({
       port: { type: 'integer', minimum: 1, description: 'Port of `dejavu mcp --http`. Default: 3333.' },
-      tokenFile: string('Where its secret token is kept, from this file. Default: .dejavu/token.'),
+      tokenFile: string('Where its secret token is kept, from this file. Default: .token.'),
     }),
   }),
   definitions,
