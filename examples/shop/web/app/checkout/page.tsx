@@ -37,7 +37,7 @@ export default function CheckoutPage() {
       {!cart && <p>Loading cart…</p>}
       {cart && (
         <form onSubmit={placeOrder}>
-          <label>Email<input name="email" type="email" autoComplete="email" required /></label>
+          <label>Email<input name="email" type="email" autoComplete="email" defaultValue={cart.user?.email} required /></label>
           <label>Card number<input name="cardNumber" inputMode="numeric" autoComplete="off" required /></label>
           <p className="hint">This is a demo. Use 4242 4242 4242 4242, never a real card.</p>
           {error && <p role="alert">{error}</p>}

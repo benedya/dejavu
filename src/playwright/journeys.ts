@@ -1,7 +1,9 @@
 import { relative } from 'node:path'
 import { test } from '@playwright/test'
 import { formatFailure, runJourney, timeBudget } from '../execute.js'
-import { loadJourney } from '../load.js'
+import { loadConfig, loadJourney } from '../load.js'
+import { secretsFor } from '../mask.js'
+import { dirname } from 'node:path'
 import { openPanel } from '../panel.js'
 import { readOptions } from './options.js'
 
@@ -19,6 +21,7 @@ for (const file of files) {
         delay,
         headed,
         outputDir: testInfo.outputDir,
+        secrets: secretsFor(journey, loadConfig(dirname(file)).envKeys),
         ...panel?.hooks,
       })
       for (const { name, path, contentType } of result.files ?? []) await testInfo.attach(name, { path, contentType })

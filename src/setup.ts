@@ -40,7 +40,7 @@ export function init(root: string, { baseUrl, journeys }: { baseUrl: string; jou
 
   const ignore = join(root, '.gitignore')
   const present = existsSync(ignore) ? readFileSync(ignore, 'utf8') : ''
-  const missing = ['dejavu-report/', '.dejavu/'].filter((line) => !present.split('\n').includes(line))
+  const missing = ['dejavu-report/', '.dejavu/', '.env.dejavu'].filter((line) => !present.split('\n').includes(line))
   if (missing.length) {
     writeFileSync(ignore, `${present}${present && !present.endsWith('\n') ? '\n' : ''}${missing.join('\n')}\n`)
     done.push(`Added ${missing.join(' and ')} to .gitignore`)

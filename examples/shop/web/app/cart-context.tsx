@@ -5,7 +5,8 @@ import type { Cart } from '@/lib/cart'
 
 interface CartState {
   cart: Cart | null
-  change: (method: 'POST' | 'DELETE', productId: number) => Promise<void>
+  /** Without a productId, DELETE empties the cart. */
+  change: (method: 'POST' | 'DELETE', productId?: number) => Promise<void>
   refresh: () => Promise<void>
 }
 
@@ -29,7 +30,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(() => send(), [send])
   const change = useCallback(
-    (method: 'POST' | 'DELETE', productId: number) => send({ method, body: JSON.stringify({ productId }) }),
+    (method: 'POST' | 'DELETE', productId?: number) => send({ method, body: JSON.stringify({ productId }) }),
     [send],
   )
 

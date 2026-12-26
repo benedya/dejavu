@@ -12,3 +12,4 @@ next-env.d.ts
 build/
 .claude/
 record-journey.zip
+!.env.dejavu.example

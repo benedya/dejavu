@@ -48,7 +48,15 @@ If you have both sets, ask once which browser to use. If you have neither, say t
    record the steps that get there.
    **Own browser:** call `start_journey`, with `vars` for data that the flow types in. The app's address and its connectors
    come from `dejavu.config.yaml`, so leave `baseUrl` out unless the person names another app. Use `add_connector`
-   only for a server that the config does not have. Never write a password in the file: use `${env.NAME}`.
+   only for a server that the config does not have.
+   **Test data:** `get_started` and `start_journey` list the names in the app's `.env.dejavu`, such as
+   `${env.SHOP_BUYER_EMAIL}` and `${env.SHOP_BUYER_PASSWORD}`. The names say what each is for. When the flow signs in,
+   offer the users listed there, for example "Sign in as the buyer?", and type the names as they are.
+   Their values are never shown to you: Dejavu fills them in. Never ask the person for a password or another secret in
+   the chat, and never write one in a file. If the app has no name for it, ask the person to add one to `.env.dejavu`,
+   and wait.
+   **Chrome:** you click in the person's own browser, so Dejavu cannot fill a secret in for you there. Ask the person to
+   sign in themselves, then write the sign-in steps with the names, so the replay signs in on its own.
 4. Ask: "What is the first thing the user does?"
 
 ## 1. Action
@@ -160,7 +168,8 @@ Sum up the step, then offer the choices:
      as you did, so the second starts before the first is finished. Make it two steps, each with a check that shows that
      its change arrived, such as the cart count. Keep them together only if the person wants to test fast clicking.
    - A value that changes per run is never a literal. Read it from the page with `capture` and use `${captured.name}`.
-     For data that the flow types in, such as an email, use `vars` with `${run.id}`.
+     For data that the flow types in, such as an email, use `vars` with `${run.id}`. For a user or other test data from
+     `.env.dejavu`, use its name, such as `${env.SHOP_BUYER_EMAIL}`, never its value.
    - Put what each step proves in `intent`, in the person's words. Use `notes` for context that would explain a failure.
 2. Call `save_journey`. In Chrome it also replays the journey in a clean browser. Otherwise run `npx dejavu run <file>`
    yourself, or ask the person to run it if you have no terminal. If the name is taken by a file

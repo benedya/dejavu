@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Browser } from './browser.js'
@@ -9,6 +9,7 @@ import { milliseconds, poll } from './poll.js'
 import { CONNECT, itemId, stepId, type Kind, type Report } from './progress.js'
 import { CALL_TIMEOUT, Connectors, assertTools } from './connectors.js'
 import type { Journey, Json, StateCheck, Step, ToolCall } from './types.js'
+import { maskDeep, maskError, maskFiles, masker } from './mask.js'
 import { ACTION_TIMEOUT, NAVIGATION_TIMEOUT, UI_CHECK_TIMEOUT, describeAction } from './ui.js'
 
 const STATE_POLL_INTERVAL = 500
@@ -231,15 +232,21 @@ export interface RunJourneyOptions extends Pick<Context, 'delay' | 'report' | 'g
   headed?: boolean
   /** Where to keep what the page connector writes, and the screenshot and trace of a failure. */
   outputDir?: string
+  /** Values to show as *** everywhere, such as passwords. */
+  secrets?: string[]
 }
 
 /** Runs a whole journey. Never throws for a failed step: the result says what happened. */
 export async function runJourney(
   journey: Journey,
-  wrap: Wrap = (_, run) => run(),
-  { delay = 0, report = () => {}, gate, headed = false, outputDir }: RunJourneyOptions = {},
+  wrapStep: Wrap = (_, run) => run(),
+  { delay = 0, report: reportItem = () => {}, gate, headed = false, outputDir, secrets = [] }: RunJourneyOptions = {},
 ): Promise<JourneyResult> {
   const scope = createScope(journey)
+  // Secrets never reach the console, the reports, the panel or the files the browser writes.
+  const mask = masker(secrets)
+  const wrap: Wrap = (name, run) => wrapStep(name, () => run().catch((error) => Promise.reject(maskError(error, mask))))
+  const report: Report = (id, status, message) => reportItem(id, status, message === undefined ? message : mask(message))
   const connectors = new Connectors({ headed, outputDir: outputDir && join(outputDir, 'playwright-mcp') })
   let browser: Browser | undefined
   const files: NonNullable<JourneyResult['files']> = []
@@ -321,7 +328,9 @@ export async function runJourney(
       )
     }
     await connectors.close()
+    if (outputDir && secrets.length && existsSync(outputDir))
+      for (const file of maskFiles(outputDir, mask)) console.warn(`Could not mask secrets in ${file}`)
   }
   const status = passed ? 'passed' : 'failed'
-  return { journey: name, intent, notes, runId: scope.run.id, status, steps, ...(files.length && { files }) }
+  return maskDeep({ journey: name, intent, notes, runId: scope.run.id, status, steps, ...(files.length && { files }) }, mask)
 }

@@ -1,6 +1,7 @@
 import { after } from 'next/server'
 import { currentCartId } from '@/lib/cart'
 import { confirmOrder, createOrder } from '@/lib/orders'
+import { currentUser } from '@/lib/session'
 
 export async function POST(request: Request) {
   const { email, cardNumber } = await request.json().catch(() => ({}))
@@ -10,8 +11,9 @@ export async function POST(request: Request) {
   if (typeof cardNumber !== 'string' || !/^\d{16}$/.test(cardNumber.replace(/\s/g, '')))
     return Response.json({ error: 'Enter a 16-digit card number' }, { status: 400 })
 
-  const cartId = await currentCartId()
-  const orderId = cartId && (await createOrder(cartId, email))
+  const user = await currentUser()
+  const cartId = await currentCartId(user)
+  const orderId = cartId && (await createOrder(cartId, email, user?.id ?? null))
   if (!orderId) return Response.json({ error: 'Your cart is empty' }, { status: 400 })
 
   after(() => confirmOrder(orderId).catch((error) => console.error(`Order ${orderId} was not confirmed:`, error)))

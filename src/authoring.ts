@@ -5,7 +5,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { stringify } from 'yaml'
 import { Browser } from './browser.js'
 import { createScope, formatFailure, runStateCheck } from './execute.js'
-import { guide, instructions } from './guide.js'
+import { appGuide, guide, instructions } from './guide.js'
+import { maskTools, secretsFor } from './mask.js'
 import { interpolate, type Scope } from './interpolate.js'
 import { assertValid, parseJourney } from './load.js'
 import { definitions } from './schema.js'
@@ -117,7 +118,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       description: 'Read this first. Explains how to record a journey, step by step, with the person.',
       readOnly: true,
       input: input({}, []),
-      run: async () => guide(),
+      run: async () => [guide(), appGuide(config)].filter(Boolean).join('\n\n'),
     },
     {
       name: 'start_journey',
@@ -172,6 +173,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
           app: interpolate(baseUrl, scope),
           connectors: connectors.list().map(({ name }) => name),
           vars: scope.vars,
+          ...(config.envKeys.length && { testData: config.envKeys.map((key) => `\${env.${key}}`) }),
         }
       },
     },
@@ -341,5 +343,6 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
     },
   ]
 
-  return defineServer('dejavu', tools, { instructions, close })
+  // Whatever goes back to the agent, page snapshots and errors too, has the secrets masked.
+  return defineServer('dejavu', maskTools(tools, () => secretsFor(session?.journey, config.envKeys)), { instructions, close })
 }

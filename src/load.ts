@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { dirname, relative } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+import { parseEnv } from 'node:util'
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv'
 import { LineCounter, isNode, parseDocument } from 'yaml'
 import { references } from './interpolate.js'
-import { CONFIG_FILE, findConfigFile, resolveConfig, type Config, type ConfigFile } from './config.js'
+import { CONFIG_FILE, ENV_FILE, findConfigFile, resolveConfig, type Config, type ConfigFile } from './config.js'
 import { configSchema, definitions, journeySchema } from './schema.js'
 import { isPageConnector, type Journey, type Step } from './types.js'
 
@@ -273,6 +274,15 @@ export function parseJourney(text: string, file: string, defaults?: Defaults): J
   return journey!
 }
 
+/** Loads the app's .env.dejavu into the environment, without replacing what is set there. Returns its names. */
+function loadEnvFile(root: string): string[] {
+  const file = join(root, ENV_FILE)
+  if (!existsSync(file)) return []
+  const values = parseEnv(readFileSync(file, 'utf8'))
+  for (const [key, value] of Object.entries(values)) if (process.env[key] === undefined) process.env[key] = value
+  return Object.keys(values)
+}
+
 const configs = new Map<string, Config>()
 
 /** The config that applies in a folder: the nearest dejavu.config.yaml above it, or the defaults. */
@@ -283,7 +293,8 @@ export function loadConfig(from = process.cwd()): Config {
   if (!config) {
     const shown = file && relative(process.cwd(), file)
     const raw = file ? parseYaml<ConfigFile>(readFileSync(file, 'utf8'), shown!, (value) => schemaProblems(validateConfig, value ?? {})) : {}
-    config = resolveConfig(file, raw ?? {}, from)
+    const root = file ? dirname(file) : from
+    config = resolveConfig(file, raw ?? {}, from, loadEnvFile(root))
     configs.set(key, config)
   }
   return config

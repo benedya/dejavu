@@ -40,7 +40,7 @@ npx playwright install chromium             # once per computer
 npx dejavu init
 ```
 
-`init` writes `dejavu.config.yaml`, makes a `journeys/` folder, adds `dejavu-report/` and `.dejavu/` to
+`init` writes `dejavu.config.yaml`, makes a `journeys/` folder, adds `dejavu-report/`, `.dejavu/` and `.env.dejavu` to
 `.gitignore`, and sets the schemas in `.vscode/settings.json` so the editor completes journeys. Then add your connectors:
 
 ```yaml
@@ -58,6 +58,28 @@ http: { port: 3333, tokenFile: .dejavu/token }   # defaults, for recording from 
 Every journey gets `baseUrl` and these connectors. A journey can still set its own `baseUrl`, add a connector, or replace
 one by using the same name. Commands find the config by looking in the current folder and then in each parent, the way git
 finds `.git`.
+
+### Test data and secrets
+
+Test users, passwords and other test data go in `.env.dejavu`, next to the config, as `NAME=value` lines. Git ignores
+it, and a variable that is set in the environment, as in CI, wins over the file. A journey uses a value as
+`${env.SHOP_BUYER_PASSWORD}`.
+
+```bash
+# .env.dejavu
+SHOP_BUYER_EMAIL=ada@shop.test
+SHOP_BUYER_PASSWORD=ada-demo-password
+```
+
+- **What the agent sees:** while recording, the agent gets the names in `.env.dejavu`, never the values, so give them
+  names that say what they are, such as `SHOP_BUYER_EMAIL`. It types `${env.SHOP_BUYER_PASSWORD}`, and Dejavu fills in the value just before the browser gets it.
+- **Masking:** every value in `.env.dejavu`, and every `${env.X}` that a journey types or checks, is replaced with `***`
+  in the console, the reports, the progress panel, browser traces and everything that goes back to the agent, page
+  snapshots and database results included. Addresses such as `baseUrl` and connector URLs stay readable, and so do values
+  shorter than 4 characters, so that a value such as `1` does not garble the output. Screenshots and videos cannot be
+  masked, so a value that shows on the page, such as an email, can be seen in the screenshot of a failure.
+- **Missing values:** a run stops before its first step, and names the variables it needs.
+- **From the side panel:** a journey may use only the names in `.env.dejavu`, not the rest of the environment.
 
 ## Try the demo
 
@@ -79,6 +101,21 @@ database through it. Set `APP_PORT`, `DB_PORT` or `OCTOQUERY_PORT` if a port is 
 runs one journey, and `make watch` runs them in a visible browser with the progress panel.
 
 To see a backend failure that the page does not show, run `docker compose stop octoquery` and then the journeys again.
+
+The shop has three demo users. A guest can shop and check out, and a signed-in user's cart and orders are stored under
+their account.
+
+| Email | Password |
+| --- | --- |
+| `ada@shop.test` | `ada-demo-password` |
+| `grace@shop.test` | `grace-demo-password` |
+| `alan@shop.test` | `alan-demo-password` |
+
+The signed-in journey starts on the login page and signs in with `SHOP_BUYER_EMAIL` and `SHOP_BUYER_PASSWORD` from
+`.env.dejavu`, which `make run-demo` copies from `.env.dejavu.example` the first time. Edit that file, or set the variables, to sign in as Grace. A user keeps one cart
+between visits, so journeys that run at the same time should each sign in as a different user. The users
+are created with a fresh database: after pulling this change, run `docker compose down -v` in `examples/shop` once,
+which deletes the demo's data, and then `make run-demo`.
 
 ## Commands
 

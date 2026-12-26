@@ -20,10 +20,13 @@ export async function POST(request: Request) {
   return Response.json(await loadCart(cartId))
 }
 
+/** Removes one product, or every product when the body has no productId. */
 export async function DELETE(request: Request) {
   const { productId } = await request.json().catch(() => ({}))
-  if (!Number.isInteger(productId)) return Response.json({ error: 'Unknown product' }, { status: 400 })
+  if (productId !== undefined && !Number.isInteger(productId))
+    return Response.json({ error: 'Unknown product' }, { status: 400 })
   const cartId = await currentCartId()
-  if (cartId) await pool.query('delete from cart_items where cart_id = $1 and product_id = $2', [cartId, productId])
+  if (cartId && productId === undefined) await pool.query('delete from cart_items where cart_id = $1', [cartId])
+  else if (cartId) await pool.query('delete from cart_items where cart_id = $1 and product_id = $2', [cartId, productId])
   return Response.json(await loadCart(cartId))
 }

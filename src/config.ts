@@ -22,6 +22,8 @@ export interface Config {
   root: string
   baseUrl?: string
   connectors: Record<string, Connector>
+  /** The names in the app's .env.dejavu. Their values are hidden from every report and from the recording agent. */
+  envKeys: string[]
   journeys: string
   reportDir: string
   http: { port: number; tokenFile: string }
@@ -36,17 +38,29 @@ export function findConfigFile(from: string): string | undefined {
   }
 }
 
-export function resolveConfig(file: string | undefined, raw: ConfigFile = {}, fallbackRoot = process.cwd()): Config {
+export function resolveConfig(
+  file: string | undefined,
+  raw: ConfigFile = {},
+  fallbackRoot = process.cwd(),
+  envKeys: string[] = [],
+): Config {
   const root = file ? dirname(file) : resolve(fallbackRoot)
   return {
     file,
     root,
     baseUrl: raw.baseUrl,
     connectors: raw.connectors ?? {},
+    envKeys,
     journeys: resolve(root, raw.journeys ?? 'journeys'),
     reportDir: resolve(root, raw.reportDir ?? 'dejavu-report'),
     http: { port: raw.http?.port ?? 3333, tokenFile: resolve(root, raw.http?.tokenFile ?? '.dejavu/token') },
   }
 }
+
+/**
+ * The app's test data, such as users and passwords, as NAME=value lines. Git ignores it, the environment wins over it,
+ * and its values never show in a report or to the agent.
+ */
+export const ENV_FILE = '.env.dejavu'
 
 export const readConfigText = (file: string) => readFileSync(file, 'utf8')

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { Argument, Command, InvalidArgumentError } from 'commander'
 import { authoringServer } from './authoring.js'
-import { CONFIG_FILE } from './config.js'
+import { CONFIG_FILE, ENV_FILE } from './config.js'
 import { InvalidJourney, loadConfig, loadJourney, missingEnv } from './load.js'
 import { init, writeSkill } from './setup.js'
 import { loadToken, startRemoteServer } from './remote.js'
@@ -103,7 +103,7 @@ program
     const files = findJourneys(pathsOrJourneys(paths))
     const { root, reportDir } = config()
     const missing = new Set(loadAll(files).flatMap((journey) => missingEnv(journey, process.env)))
-    if (missing.size) fail(`Set these environment variables first: ${[...missing].join(', ')}`)
+    if (missing.size) fail(`Set these environment variables first, or put them in ${ENV_FILE}: ${[...missing].join(', ')}`)
 
     const child = spawn(
       process.execPath,

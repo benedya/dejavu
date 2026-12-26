@@ -11,7 +11,10 @@ export default function CartPage() {
 
   return (
     <>
-      <h1>Your cart</h1>
+      <div className="row">
+        <h1>Your cart</h1>
+        {cart && <button className="quiet" onClick={() => change('DELETE')}>Empty cart</button>}
+      </div>
       {!cart && <p>Loading cart…</p>}
       {cart?.count === 0 && (
         <p>Your cart is empty. <Link href="/catalog">Browse the catalog</Link></p>

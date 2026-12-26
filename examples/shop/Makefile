@@ -5,8 +5,12 @@ JOURNEY ?=
 .PHONY: run-demo stop-demo test watch inspect serve tunnel token skill
 
 # Start the shop with its database and OctoQuery, and wait until it answers on http://localhost:3000.
-run-demo:
+run-demo: .env.dejavu
 	docker compose up -d --build --wait
+
+# The journeys' test data, such as the buyer's sign-in. An existing file is kept.
+.env.dejavu:
+	cp .env.dejavu.example .env.dejavu
 
 stop-demo:
 	docker compose down

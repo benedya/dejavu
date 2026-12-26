@@ -6,10 +6,11 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createScope } from './execute.js'
-import { guide, instructions } from './guide.js'
+import { appGuide, guide, instructions } from './guide.js'
+import { maskTools, secretsFor } from './mask.js'
 import { interpolate, references } from './interpolate.js'
 import { parse } from 'yaml'
-import { CONFIG_FILE, type Config } from './config.js'
+import { CONFIG_FILE, ENV_FILE, type Config } from './config.js'
 import { parseJourney } from './load.js'
 import { definitions } from './schema.js'
 import { defineServer, type ToolDefinition } from './servers/define.js'
@@ -25,7 +26,7 @@ const FILE_NAME = /^[a-z0-9][a-z0-9-]*\.journey\.yaml$/
  * Rules for a journey that arrives over the internet, as written, before the config fills it in. Replaying one starts
  * the programs in `connectors`, opens pages and reports what it finds, so it may only use what the app's config chose.
  */
-export function assertAllowed(journey: Journey): void {
+export function assertAllowed(journey: Journey, envKeys: string[] = []): void {
   if (journey.connectors) throw new Error(`Leave connectors out: they come from ${CONFIG_FILE}`)
   if (journey.baseUrl !== undefined) throw new Error(`Leave baseUrl out: it comes from ${CONFIG_FILE}`)
   if (journey.setup || journey.teardown) throw new Error('setup and teardown are not allowed here. Add them by hand')
@@ -39,7 +40,9 @@ export function assertAllowed(journey: Journey): void {
     if (direct.some(Boolean)) throw new Error('mcp actions, checks and captures are not allowed here. Add them by hand')
   }
 
-  if (references(journey).some(({ space }) => space === 'env')) throw new Error('${env.X} is not allowed here')
+  // Only the app's test data, never the rest of this computer's environment.
+  const env = references(journey).find(({ space, key }) => space === 'env' && !envKeys.includes(key))
+  if (env) throw new Error(`\${env.${env.key}} is not allowed here. Only the names in ${ENV_FILE} are`)
   const paths = journey.steps.flatMap((step: Step) => (step.do ?? []).flatMap(({ goto }) => goto ?? []))
   // A literal leading slash, and not "//host" or "/\host", keeps the browser on the app under test.
   const outside = paths.find((path) => !/^\/(?![/\\\t\r\n$])/.test(path))
@@ -78,76 +81,81 @@ export function remoteTools(config: Config, connectors: Connectors): ToolDefinit
     return readFileSync(new URL('../skills/record-journey/references/step-example.md', import.meta.url), 'utf8')
   }
   let replaying: Promise<unknown> = Promise.resolve()
-  return [
-    {
-      name: 'get_started',
-      description: 'Read this first. Explains how to record a journey, and shows the app, the connectors and an example.',
-      readOnly: true,
-      input: { properties: {} },
-      run: async () =>
-        [
-          guide(),
-          `App under test: ${interpolate(config.baseUrl, scope)}`,
-          `Connectors and baseUrl come from ${CONFIG_FILE}, so a journey leaves them out.`,
-          `Saved journeys: ${saved().join(', ') || 'none'}`,
-          'Connectors and their tools:',
-          JSON.stringify(
-            connectors.list().map(({ name, tools }) => ({
-              name,
-              tools: tools
-                .filter(({ annotations }) => annotations?.readOnlyHint !== false)
-                .map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
-            })),
-            null,
-            2,
-          ),
-          'Example:',
-          example(),
-        ].join('\n\n'),
-    },
-    {
-      name: 'run_check',
-      description: 'Look at the system behind the page now, for example the database. Returns the real result.',
-      readOnly: true,
-      input: { properties: { call: { $ref: '#/definitions/toolCall' } }, required: ['call'], definitions },
-      run: async ({ call }: { call: ToolCall }) => {
-        const { connector, tool, args } = call
-        if (references(args).length) throw new Error('Use real values here, not ${...} variables')
-        connectors.assertUsable({ connector, tool }, 'check')
-        return { result: await connectors.call({ connector, tool, args }) }
+  return maskTools(tools(), () => secretsFor(undefined, config.envKeys))
+
+  function tools(): ToolDefinition[] {
+    return [
+      {
+        name: 'get_started',
+        description: 'Read this first. Explains how to record a journey, and shows the app, the connectors and an example.',
+        readOnly: true,
+        input: { properties: {} },
+        run: async () =>
+          [
+            guide(),
+            `App under test: ${interpolate(config.baseUrl, scope)}`,
+            `Connectors and baseUrl come from ${CONFIG_FILE}, so a journey leaves them out.`,
+            appGuide(config),
+            `Saved journeys: ${saved().join(', ') || 'none'}`,
+            'Connectors and their tools:',
+            JSON.stringify(
+              connectors.list().map(({ name, tools }) => ({
+                name,
+                tools: tools
+                  .filter(({ annotations }) => annotations?.readOnlyHint !== false)
+                  .map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
+              })),
+              null,
+              2,
+            ),
+            'Example:',
+            example(),
+          ].join('\n\n'),
       },
-    },
-    {
-      name: 'save_journey',
-      description: 'Validate a journey, save it, and replay it at once in a clean browser. Returns the replay report.',
-      readOnly: false,
-      input: {
-        properties: {
-          file: { type: 'string', description: 'File name such as remove-from-cart.journey.yaml.' },
-          yaml: { type: 'string', description: 'The whole journey file.' },
-          overwrite: { type: 'boolean', default: false },
+      {
+        name: 'run_check',
+        description: 'Look at the system behind the page now, for example the database. Returns the real result.',
+        readOnly: true,
+        input: { properties: { call: { $ref: '#/definitions/toolCall' } }, required: ['call'], definitions },
+        run: async ({ call }: { call: ToolCall }) => {
+          const { connector, tool, args } = call
+          if (references(args).length) throw new Error('Use real values here, not ${...} variables')
+          connectors.assertUsable({ connector, tool }, 'check')
+          return { result: await connectors.call({ connector, tool, args }) }
         },
-        required: ['file', 'yaml'],
       },
-      run: async ({ file, yaml, overwrite = false }: { file: string; yaml: string; overwrite?: boolean }) => {
-        if (!FILE_NAME.test(file)) throw new Error('The name must look like remove-from-cart.journey.yaml')
-        // The journey as written may not choose connectors or the app. The config fills those in.
-        const journey = parseJourney(yaml, file, config)
-        assertAllowed(parse(yaml) as Journey)
-        assertStable(journey.steps)
-        const path = join(folder, file)
-        if (existsSync(path) && !overwrite) throw new Error(`${file} already exists. Set overwrite to replace it`)
-        // "wx" also refuses a link that points to nothing; a link to a real file is caught here.
-        if (existsSync(path) && realpathSync(path) !== path) throw new Error(`${file} is a link`)
-        writeFileSync(path, yaml, { flag: overwrite && existsSync(path) ? 'w' : 'wx' })
-        // One at a time, because every replay writes the same report folder.
-        const run = replaying.then(() => replay(path, config.root))
-        replaying = run
-        const { passed, report } = await run
-        return { saved: relative(process.cwd(), path), replay: passed ? 'passed' : 'failed', report }
+      {
+        name: 'save_journey',
+        description: 'Validate a journey, save it, and replay it at once in a clean browser. Returns the replay report.',
+        readOnly: false,
+        input: {
+          properties: {
+            file: { type: 'string', description: 'File name such as remove-from-cart.journey.yaml.' },
+            yaml: { type: 'string', description: 'The whole journey file.' },
+            overwrite: { type: 'boolean', default: false },
+          },
+          required: ['file', 'yaml'],
+        },
+        run: async ({ file, yaml, overwrite = false }: { file: string; yaml: string; overwrite?: boolean }) => {
+          if (!FILE_NAME.test(file)) throw new Error('The name must look like remove-from-cart.journey.yaml')
+          // The journey as written may not choose connectors or the app. The config fills those in.
+          const journey = parseJourney(yaml, file, config)
+          assertAllowed(parse(yaml) as Journey, config.envKeys)
+          assertStable(journey.steps)
+          const path = join(folder, file)
+          if (existsSync(path) && !overwrite) throw new Error(`${file} already exists. Set overwrite to replace it`)
+          // "wx" also refuses a link that points to nothing; a link to a real file is caught here.
+          if (existsSync(path) && realpathSync(path) !== path) throw new Error(`${file} is a link`)
+          writeFileSync(path, yaml, { flag: overwrite && existsSync(path) ? 'w' : 'wx' })
+          // One at a time, because every replay writes the same report folder.
+          const run = replaying.then(() => replay(path, config.root))
+          replaying = run
+          const { passed, report } = await run
+          return { saved: relative(process.cwd(), path), replay: passed ? 'passed' : 'failed', report }
+        },
       },
-    },
-  ]
+    ]
+  }
 }
 
 /** Reads the token, or makes one the first time, so the connector keeps working after a restart. */

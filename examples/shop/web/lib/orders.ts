@@ -1,7 +1,7 @@
 import { pool } from './db'
 
 /** Turns the cart into a pending order. Returns null when the cart is empty. */
-export async function createOrder(cartId: string, email: string): Promise<number | null> {
+export async function createOrder(cartId: string, email: string, userId: number | null): Promise<number | null> {
   const client = await pool.connect()
   try {
     await client.query('begin')
@@ -18,8 +18,8 @@ export async function createOrder(cartId: string, email: string): Promise<number
     }
     const total = items.reduce((sum, item) => sum + item.quantity * item.price_cents, 0)
     const { rows } = await client.query<{ id: number }>(
-      'insert into orders (customer_email, total_cents) values ($1, $2) returning id',
-      [email, total],
+      'insert into orders (customer_email, user_id, total_cents) values ($1, $2, $3) returning id',
+      [email, userId, total],
     )
     for (const item of items) {
       await client.query(
