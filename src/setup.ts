@@ -11,7 +11,10 @@ export function init(root: string, { baseUrl, journeys }: { baseUrl: string; jou
   const done: string[] = []
   const folder = join(root, FOLDER)
   mkdirSync(folder, { recursive: true })
-  const schemas = posix(relative(folder, join(PACKAGE, 'schema')))
+  // The app's node_modules/dejavu when Dejavu is installed there: pnpm keeps the real files under a path that changes
+  // with each version, and the editor should not lose the schema on an update.
+  const installed = join(root, 'node_modules', 'dejavu', 'schema')
+  const schemas = posix(relative(folder, existsSync(installed) ? installed : join(PACKAGE, 'schema')))
   const shown = (path: string) => posix(relative(root, path))
 
   const config = join(root, CONFIG_FILE)

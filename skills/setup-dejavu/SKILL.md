@@ -5,83 +5,82 @@ description: Set up Dejavu end-to-end tests in a project, by an AI agent such as
 
 # Setting up Dejavu in a project
 
-You are an AI agent (such as Claude or Codex). Use this when the person asks to add or set up Dejavu, or wants to record
-a journey and you have no Dejavu tools (`get_started` is missing). You need a terminal in the app's folder. Without one, point the person to the manual steps
-in the Dejavu README, and stop.
+You are an AI agent (such as Claude or Codex). Follow these steps exactly, in this order, in the folder you were started
+in. That folder is the project.
 
-## 1. Look first, change nothing
+**Do nothing else.** Do not explore the project, read its files, look in parent folders, list MCP servers, check
+versions, run a test journey or verify anything that a step does not say. Ask only the one question in step 2. If a
+command fails, show its error to the person and stop: do not try another way.
 
-- Is there a `dejavu/config.yaml` in this folder? Then Dejavu is already set up here: skip to step 5, which connects
-  its MCP server.
-- Is Dejavu installed: is `dejavu` in the app's `package.json` and in `node_modules/dejavu`? Then skip step 3. Do not go
-  by a `dejavu` command alone: one installed for the whole computer may be another version.
-- Find the package manager from the lock file: `package-lock.json` npm, `pnpm-lock.yaml` pnpm, `yarn.lock` yarn.
+## 1. Already set up?
 
-## 2. Ask once
+```bash
+test -f dejavu/config.yaml && echo set-up
+```
 
-Do not look for the front end's address in the project or the browser. Ask for it, and tell the person in the same
-message what you will do. Wait for their answer:
+If it prints `set-up`, go to step 6.
 
-> To record journeys here I will:
-> 1. install Dejavu and its browser as dev dependencies,
-> 2. create a `dejavu/` folder with the config, pointing at your front end,
-> 3. connect the Dejavu MCP server to me, then you restart me so that I can see its recording tools.
+## 2. Ask for the address
+
+Send this, with nothing added, and wait for the answer:
+
+> I'll install Dejavu and its browser as dev dependencies, create a `dejavu/` folder with its config, and connect the
+> Dejavu MCP server, after which you restart me. Nothing outside `dejavu/`, `package.json` and the lock file changes.
 >
-> Nothing outside `dejavu/`, `package.json` and the lock file changes. What is the address of your front end?
+> What is the address of your front end, for example http://localhost:3000?
 
-Their answer with the address is their yes. If the address does not answer, say so, and ask whether the app is running.
+The answer is the go-ahead. Use the address as the person gave it.
 
-## 3. Install Dejavu
+## 3. Build Dejavu
 
-Dejavu is not on npm yet. The npm package called `dejavu` is a different project: never install it. Build Dejavu from
-its repository in a temporary folder and install the file:
-
-```bash
-git clone --depth 1 git@github.com:benedya/dejavu.git /tmp/dejavu-src   # or https://github.com/benedya/dejavu.git
-cd /tmp/dejavu-src && npm install && npm run build && npm pack --pack-destination /tmp
-cd -                                                                     # back to the app
-npm i -D /tmp/dejavu-*.tgz                                               # pnpm add -D, yarn add -D
-npx playwright install chromium
-```
-
-If the clone is refused, the repository is private: ask the person for access, and stop.
-
-## 4. Create the dejavu/ folder
+Dejavu is not on npm yet: the npm package called `dejavu` is a different project, so never install `dejavu` by name.
+Run the script next to this file, from the project. It writes the package to `dejavu/vendor/`, so the lock file points to
+a file that is committed with the project, and prints its path:
 
 ```bash
-npx dejavu init --base-url <the front end's address>
+sh <this skill's folder>/scripts/pack-dejavu.sh
 ```
 
-This writes `dejavu/config.yaml` with the browser as its only connector, `dejavu/journeys/` and `dejavu/.gitignore`.
-Then ask, one question at a time:
+## 4. Install it
 
-- **The backend:** "Should journeys also check the database or an API?" For an API, add
-  `api: { builtin: http, url: "<the API's address>" }` under `connectors`. For a database, suggest
-  [OctoQuery](https://github.com/benedya/octoquery), a read-only SQL server, and add `db: { mcp: { url: "<its address>/mcp" } }`
-  once it runs. Never put a password in the config: use `${env.NAME}`.
-- **Test users:** "Do journeys sign in?" If so, ask the person to put the user in `dejavu/.env` themselves, as
-  `NAME=value` lines such as `APP_USER_EMAIL=...` and `APP_USER_PASSWORD=...`. Never ask for a password in the chat, and
-  never write one yourself.
+Use the package manager of the lock file, with the path that step 3 printed:
 
-After each change to the config, run `npx dejavu validate` and fix what it reports. "No *.journey.yaml files found"
-only means that there are no journeys yet.
+| Lock file | Command |
+| --- | --- |
+| `package-lock.json` | `npm install -D <path>` |
+| `pnpm-lock.yaml` | `pnpm add -D <path>` |
+| `yarn.lock` | `yarn add -D <path>` |
 
-## 5. Connect the Dejavu MCP server
-
-If you came with the **Dejavu plugin**, it already provides the Dejavu MCP server (listed as `plugin:dejavu:dejavu` in
-Claude Code). It could not start before Dejavu was installed, so skip the command below and only ask for the restart.
-
-Otherwise, add `npx dejavu mcp` as an MCP server of the AI agent you are, run from the app's folder:
+If the project's own instructions that you already have, such as `AGENTS.md` or `CLAUDE.md`, say that package commands
+run somewhere else, such as in a container, run this one there. Everything else runs here, on this computer, because
+Dejavu and its browser run here. Then download the browser:
 
 ```bash
-claude mcp add dejavu -- npx dejavu mcp     # Claude Code, for this folder only
-codex mcp add dejavu -- npx dejavu mcp      # Codex, for every folder: start Codex in the app's folder
+npx --no-install dejavu browser
 ```
 
-If it says that a server named `dejavu` already exists, it is added: go on. Another AI agent adds MCP servers in its own
-way, with the same command. A new server shows up only after the AI agent
-restarts. Tell the person:
+## 5. Create the dejavu/ folder
 
-> Dejavu is set up. Restart me in this folder so that I can use its tools, and then say "record a journey".
+```bash
+npx --no-install dejavu init --base-url <the address>
+```
 
-Stop here. After the restart, "record a journey" starts the **record-journey** skill.
+## 6. Connect the Dejavu MCP server
+
+If you came with the **Dejavu plugin**, it provides the server already: skip to step 7. Otherwise run the line for the
+AI agent you are, once:
+
+```bash
+claude mcp add dejavu -- npx --no-install dejavu mcp    # Claude Code
+codex mcp add dejavu -- npx --no-install dejavu mcp     # Codex
+```
+
+If it says that `dejavu` already exists, that is fine.
+
+## 7. Finish
+
+Send this, and stop:
+
+> Dejavu is set up for <the address>. Restart me in this folder so that I can use its recording tools, then say
+> "record a journey". To check the database or an API too, add a connector to `dejavu/config.yaml`; test users go in
+> `dejavu/.env`, which you fill in yourself.

@@ -216,6 +216,15 @@ program
   })
 
 program
+  .command('browser')
+  .description('download the browser that Dejavu runs, once per computer')
+  .action(() => {
+    const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
+    const { status } = spawnSync(process.execPath, [cli, 'install', 'chromium'], { stdio: 'inherit' })
+    process.exitCode = status ?? 1
+  })
+
+program
   .command('token')
   .description('copy the secret token of `dejavu mcp --http` to the clipboard, and make one the first time')
   .action(() => {

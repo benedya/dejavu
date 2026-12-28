@@ -71,7 +71,7 @@ make pack                                   # writes build/dejavu-0.1.0.tgz
 ```bash
 cd /path/to/your-app
 npm i -D /path/to/dejavu/build/dejavu-0.1.0.tgz
-npx playwright install chromium             # the browser, once per computer
+npx dejavu browser                          # the browser, once per computer
 ```
 
 The npm package called `dejavu` is a different project, so Dejavu will need another name, such as a scoped one, when it
@@ -301,6 +301,7 @@ dejavu init                  add Dejavu to this app (--base-url, --journeys)
 dejavu run [journeys...]     replay journeys, by default all in the journeys folder
                                 (--watch, --headed, --delay, --workers, --retries, --report-dir, --env-file)
 dejavu validate [journeys...] check journeys without running them
+dejavu browser               download the browser that Dejavu runs, once per computer
 dejavu mcp                   the Dejavu MCP server, for an AI agent such as Claude Code (--headless)
 dejavu mcp --http            the same over HTTP, for the Claude in Chrome side panel (--port)
 dejavu token                 copy that server's secret token, and make one the first time
