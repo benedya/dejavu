@@ -53,7 +53,7 @@ connectors:
   # Microsoft's Playwright MCP, which ships with Dejavu: opens pages, clicks, types and reads the page
   browser: { builtin: playwright }
 
-  # Dejavu's own HTTP server: GET requests to an API, for state checks
+  # Dejavu's own HTTP connector: calls an API. See http-connector.md
   api: { builtin: http, url: "${env.APP_URL}" }
 
   # Any MCP server reached by URL, with optional headers
@@ -62,6 +62,8 @@ connectors:
   # Any MCP server started as a program. It gets only the variables in env. cwd defaults to where dejavu runs.
   jobs: { mcp: { command: npx, args: ["-y", "some-mcp-server@1.2.3"], env: { API_KEY: "${env.JOBS_KEY}" } } }
 ```
+
+[http-connector.md](http-connector.md) describes the `http` connector's tools.
 
 **`page: true`** on an `mcp` connector makes it the browser instead of the built-in one, for example Playwright MCP with
 Firefox. It must offer Playwright MCP's tools (`browser_navigate`, `browser_click`, `browser_type`,

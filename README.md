@@ -173,7 +173,7 @@ database, [OctoQuery](https://github.com/benedya/octoquery) gives a read-only SQ
 connectors:
   browser: { builtin: playwright }
   db: { mcp: { url: "http://localhost:3100/mcp" } }
-  api: { builtin: http, url: "http://localhost:5173" }   # GET requests to your API
+  api: { builtin: http, url: "http://localhost:5173" }   # calls your API, see docs/http-connector.md
 ```
 
 A step can then check what the page did, for example that an order was saved:
@@ -361,7 +361,7 @@ itself is one of those, when you record from the side panel. Put the ones every 
 connectors:
   browser: { builtin: playwright }                                         # the page, through Playwright MCP
   db: { mcp: { url: "${env.OCTOQUERY_URL:-http://localhost:3100/mcp}" } }   # OctoQuery: one SQL tool per database
-  api: { builtin: http, url: "${env.APP_URL}" }                             # GET requests to the app's API
+  api: { builtin: http, url: "${env.APP_URL}" }                             # calls the app's API (docs/http-connector.md)
   jobs: { mcp: { command: npx, args: ["-y", "some-mcp-server@1.2.3"] } }    # pin the version
   crm: { mcp: { url: "https://mcp.example.test", headers: { Authorization: "Bearer ${env.CRM_TOKEN}" } } }
 ```
