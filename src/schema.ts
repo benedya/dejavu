@@ -256,5 +256,6 @@ export const configSchema: Schema = {
       tokenFile: string('Where its secret token is kept, from this file. Default: .token.'),
     }),
   }),
-  definitions,
+  // The config uses only this one. The other definitions describe journeys.
+  definitions: { connector: definitions.connector },
 }
