@@ -1,12 +1,12 @@
 journey: Guest checkout
-intent: A guest can buy something, and the order really exists afterwards
+description: A guest can buy something, and the order really exists afterwards.
 
 vars:
   email: guest+${run.id}@test.local
 
 steps:
   - name: Open the catalog and see products
-    intent: A visitor can see what is for sale
+    description: A visitor can see what is for sale.
     do:
       - goto: /catalog
     expect:
@@ -15,7 +15,7 @@ steps:
         - count: { testId: product-card, min: 1 }
 
   - name: Add the first product to the cart
-    intent: The cart is stored on the server, not only in the browser
+    description: The cart is stored on the server, not only in the browser.
     do:
       - click: { testId: product-card, nth: 0, within: { role: button, name: Add to cart } }
     expect:
@@ -33,7 +33,7 @@ steps:
       cartId: { from: attribute, target: { testId: cart-count }, attribute: data-cart-id }
 
   - name: Check out as a guest
-    intent: Buying something does not require an account
+    description: Buying something does not require an account.
     do:
       - click: { role: link, name: Cart }
       - click: { role: button, name: Checkout }
@@ -64,8 +64,8 @@ steps:
             rows[0].total_cents: { gt: 0 }
 
   - name: The order is confirmed
-    intent: A paid order is confirmed without anyone stepping in
-    notes: The order starts as pending. A background job confirms it about 2 seconds later.
+    description: A paid order is confirmed without anyone stepping in. The order starts as pending. A background job
+      confirms it about 2 seconds later.
     expect:
       state:
         - connector: db

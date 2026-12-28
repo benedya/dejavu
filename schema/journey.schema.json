@@ -11,13 +11,9 @@
       "description": "Name of the flow.",
       "minLength": 1
     },
-    "intent": {
+    "description": {
       "type": "string",
-      "description": "What this journey proves, in business terms. The runner ignores it."
-    },
-    "notes": {
-      "type": "string",
-      "description": "Background for people and agents. The runner ignores it."
+      "description": "What this journey proves, and any background. Shown in the progress panel and the report."
     },
     "baseUrl": {
       "type": "string",
@@ -819,13 +815,9 @@
           "description": "Plain-language description. It is the line shown in the report.",
           "minLength": 1
         },
-        "intent": {
+        "description": {
           "type": "string",
-          "description": "What this step proves, in business terms. For people and agents; the runner ignores it."
-        },
-        "notes": {
-          "type": "string",
-          "description": "Anything that helps explain a failure. For people and agents; the runner ignores it."
+          "description": "What this step proves, and anything that helps explain a failure. Shown when the step fails and in the progress panel."
         },
         "do": {
           "type": "array",
@@ -878,13 +870,9 @@
           "description": "Plain-language description. It is the line shown in the report.",
           "minLength": 1
         },
-        "intent": {
+        "description": {
           "type": "string",
-          "description": "What this step proves, in business terms. For people and agents; the runner ignores it."
-        },
-        "notes": {
-          "type": "string",
-          "description": "Anything that helps explain a failure. For people and agents; the runner ignores it."
+          "description": "What this step proves, and anything that helps explain a failure. Shown when the step fails and in the progress panel."
         },
         "call": {
           "type": "array",

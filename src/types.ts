@@ -70,8 +70,7 @@ export interface StateCheck extends ToolCall {
 
 export interface Step {
   name: string
-  intent?: string
-  notes?: string
+  description?: string
   call?: ToolCall[]
   do?: Action[]
   expect?: { ui?: UiCheck[]; state?: StateCheck[] }
@@ -87,8 +86,7 @@ export type Connector =
 export interface Journey {
   $schema?: string
   journey: string
-  intent?: string
-  notes?: string
+  description?: string
   /** Always set once loaded: the journey's own, or the one in dejavu/config.yaml. */
   baseUrl?: string
   connectors?: Record<string, Connector>

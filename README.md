@@ -192,7 +192,9 @@ Exit codes: 0 all passed, 1 a journey failed, 2 the journeys could not run.
   inside a `query` or `sql` argument is refused if it has a quote or a backslash, because it could change the query.
 - **`within` in a target** (`{ testId: product-card, nth: 0, within: { role: button } }`) narrows down to something inside
   the element.
-- **`intent` and `notes`** explain a step to people and agents. The runner prints them on failure and otherwise ignores them.
+- **`description`** (optional, on a step or on the journey) says what it proves, and anything that helps explain a
+  failure. The terminal prints a step's description under it when it fails, and the progress panel shows it when you
+  point at the step.
 - **`setup` and `teardown`** take the same steps, plus `call`, which may use tools that change data. Teardown also runs
   after a failed step.
 

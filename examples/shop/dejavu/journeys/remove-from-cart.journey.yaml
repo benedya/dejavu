@@ -1,5 +1,5 @@
 journey: Remove from cart
-intent: Removing a product empties the cart on the server too, not only on the page
+description: Removing a product empties the cart on the server too, not only on the page.
 
 steps:
   - name: Open the catalog and see products
@@ -11,7 +11,7 @@ steps:
         - text: { testId: cart-count, equals: "0" }
 
   - name: Add the first product to the cart
-    intent: There is a new entry in the database
+    description: There is a new entry in the database.
     do:
       - click: { testId: product-card, nth: 0, within: { role: button, name: Add to cart } }
     expect:
@@ -29,7 +29,7 @@ steps:
       cartId: { from: attribute, target: { testId: cart-count }, attribute: data-cart-id }
 
   - name: Remove it again
-    intent: The cart is empty, and the entry is gone from the database
+    description: The cart is empty, and the entry is gone from the database.
     do:
       - click: { role: link, name: Cart }
       - click: { testId: cart-item, nth: 0, within: { role: button, name: Remove } }

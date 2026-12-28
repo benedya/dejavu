@@ -16,12 +16,12 @@ export interface PlanItem {
 export interface PlanStep {
   id: string
   name: string
-  intent?: string
+  description?: string
   items: PlanItem[]
 }
 export interface Plan {
   journey: string
-  intent?: string
+  description?: string
   steps: PlanStep[]
 }
 
@@ -74,13 +74,13 @@ export function planJourney(journey: Journey): Plan {
     (journey[phase] ?? []).map((step, index) => ({
       id: stepId(phase, index),
       name: phase === 'steps' ? step.name : `${phase}: ${step.name}`,
-      ...(step.intent && { intent: step.intent }),
+      ...(step.description && { description: step.description }),
       items: planItems(stepId(phase, index), step),
     })),
   )
   return {
     journey: journey.journey,
-    ...(journey.intent && { intent: journey.intent }),
+    ...(journey.description && { description: journey.description }),
     steps: connectors.length ? [connect, ...steps] : steps,
   }
 }

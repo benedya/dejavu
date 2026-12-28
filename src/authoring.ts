@@ -26,8 +26,7 @@ interface Session {
 
 interface StepInput {
   step: string
-  intent?: string
-  notes?: string
+  description?: string
 }
 
 /**
@@ -74,21 +73,19 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
   }
 
   /** Returns the step to add to: the last one, or a new one when the name is new. Nothing is saved yet. */
-  const draftStep = ({ step: name, intent, notes }: StepInput) => {
+  const draftStep = ({ step: name, description }: StepInput) => {
     const { steps } = current().journey
     const last = steps.at(-1)
     if (last?.name !== name && steps.some((step) => step.name === name))
       throw new Error(`Step "${name}" is already finished. Add to the last step or start a new one`)
     const step: Step = last?.name === name ? structuredClone(last) : { name }
-    if (intent) step.intent = intent
-    if (notes) step.notes = notes
+    if (description) step.description = description
     const save = () => {
       if (last?.name === name) steps.pop()
       // A fixed key order keeps the YAML readable, whatever order the parts were added in.
       steps.push({
         name,
-        ...(step.intent && { intent: step.intent }),
-        ...(step.notes && { notes: step.notes }),
+        ...(step.description && { description: step.description }),
         ...(step.do && { do: step.do }),
         ...(step.expect && { expect: step.expect }),
         ...(step.capture && { capture: step.capture }),
@@ -106,8 +103,10 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
 
   const stepInput = {
     step: { type: 'string', description: 'Step name. A new name starts a new step; the last name adds to it.' },
-    intent: { type: 'string', description: "What the step proves, in the person's own words." },
-    notes: { type: 'string', description: 'Context that would help explain a failure later.' },
+    description: {
+      type: 'string',
+      description: "What the step proves, in the person's own words, and anything that would help explain a failure later.",
+    },
   }
   const input = (properties: Record<string, unknown>, required: string[]) => ({ properties, required, definitions })
   const part = (name: string) => ({ $ref: `#/definitions/${name}` })
@@ -132,8 +131,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
             type: 'string',
             description: `Only when the app is not the one in ${CONFIG_FILE}, for example \${env.APP_URL:-http://localhost:3000}.`,
           },
-          intent: { type: 'string' },
-          notes: { type: 'string' },
+          description: { type: 'string', description: 'What the journey proves, in the person\'s own words.' },
           vars: {
             type: 'object',
             description: 'Values made fresh for each run, for example { "email": "guest+${run.id}@test.local" }.',
@@ -141,8 +139,8 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         },
         ['name'],
       ),
-      run: async (args: { name: string; baseUrl?: string; intent?: string; notes?: string; vars?: Record<string, Scalar> }) => {
-        const { name, intent, notes, vars } = args
+      run: async (args: { name: string; baseUrl?: string; description?: string; vars?: Record<string, Scalar> }) => {
+        const { name, description, vars } = args
         const own = args.baseUrl !== undefined && args.baseUrl !== config.baseUrl ? args.baseUrl : undefined
         const baseUrl = own ?? config.baseUrl
         if (baseUrl === undefined) throw new Error(`Give baseUrl, or set it in ${CONFIG_FILE}`)
@@ -160,8 +158,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         }
         const journey: Journey = {
           journey: name,
-          ...(intent && { intent }),
-          ...(notes && { notes }),
+          ...(description && { description }),
           ...(own !== undefined && { baseUrl: own }),
           ...(!page && { connectors: added }),
           ...(vars && { vars }),

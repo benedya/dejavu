@@ -66,8 +66,9 @@ const step = (extra: Schema = {}): Schema =>
   object(
     {
       name: string('Plain-language description. It is the line shown in the report.', { minLength: 1 }),
-      intent: string('What this step proves, in business terms. For people and agents; the runner ignores it.'),
-      notes: string('Anything that helps explain a failure. For people and agents; the runner ignores it.'),
+      description: string(
+        'What this step proves, and anything that helps explain a failure. Shown when the step fails and in the progress panel.',
+      ),
       ...extra,
       do: list('action', 'UI actions, in order.'),
       expect: object({
@@ -224,8 +225,7 @@ export const journeySchema: Schema = {
     {
       $schema: { type: 'string' },
       journey: string('Name of the flow.', { minLength: 1 }),
-      intent: string('What this journey proves, in business terms. The runner ignores it.'),
-      notes: string('Background for people and agents. The runner ignores it.'),
+      description: string('What this journey proves, and any background. Shown in the progress panel and the report.'),
       baseUrl: string('App under test. Default: baseUrl in dejavu/config.yaml.'),
       connectors: mapOf(
         ref('connector'),

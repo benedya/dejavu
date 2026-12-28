@@ -6,7 +6,7 @@ OctoQuery: its tools take the whole query as text.
 
 ```yaml
 - name: Add the Enamel mug to the cart
-  intent: The cart is stored on the server, not only in the browser
+  description: The cart is stored on the server, not only in the browser.
   do:
     - click: { testId: product-card, hasText: Enamel mug, within: { role: button, name: Add to cart } }
   expect:

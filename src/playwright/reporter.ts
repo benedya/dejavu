@@ -40,8 +40,7 @@ export default class JourneyReporter implements Reporter {
       console.log(`  ${MARK[step.status]} ${step.status === 'not run' ? paint('gray', `${name} (not run)`) : name}`)
       if (step.status !== 'failed') continue
       for (const failure of step.failures) console.log(indent(formatFailure(failure), '      '))
-      if (step.intent) console.log(paint('gray', `      intent: ${step.intent}`))
-      if (step.notes) console.log(paint('gray', `      notes:  ${step.notes}`))
+      if (step.description) console.log(indent(paint('gray', step.description), '      '))
     }
     const trace = result.attachments.find(({ name }) => name === 'trace')?.path
     if (trace) console.log(paint('gray', `      trace:  npx playwright show-trace ${shorten(trace)}`))

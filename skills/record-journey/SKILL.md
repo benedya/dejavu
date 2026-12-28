@@ -97,7 +97,7 @@ Do not guess. Show what you found, and let the person choose:
 > 3. **Use the position**, the 2nd button in the header. It breaks when the header changes.
 
 After option 1, wait until they say it is done, reload the page, and check that it is there and unique.
-After option 3, say in the step's `notes` that the locator is fragile, and why.
+After option 3, say in the step's `description` that the locator is fragile, and why.
 
 ## 2. Page checks
 
@@ -170,7 +170,8 @@ Sum up the step, then offer the choices:
    - A value that changes per run is never a literal. Read it from the page with `capture` and use `${captured.name}`.
      For data that the flow types in, such as an email, use `vars` with `${run.id}`. For a user or other test data from
      `dejavu/.env`, use its name, such as `${env.SHOP_BUYER_EMAIL}`, never its value.
-   - Put what each step proves in `intent`, in the person's words. Use `notes` for context that would explain a failure.
+   - Put what each step proves in its `description`, in the person's words, and add anything that would explain a
+     failure, such as a fragile locator.
 2. Call `save_journey`. In Chrome it also replays the journey in a clean browser. Otherwise run `npx dejavu run <name>`
    yourself, or ask the person to run it if you have no terminal. If the name is taken by a file
    that is not from this conversation, ask before you overwrite it.
