@@ -6,6 +6,7 @@ import { mismatch, type Mismatch } from './match.js'
 import { milliseconds, poll } from './poll.js'
 import type { Action, Capture, Matcher, Target, UiCheck } from './types.js'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { LISTEN, READ, STOP, judgeResponse, matchingResponses, type SeenResponse } from './response.js'
 import { ACTION_TIMEOUT, UI_CHECK_TIMEOUT, describeTarget, describeUiCheck } from './ui.js'
 
 const q = (text: string | number) => JSON.stringify(String(text))
@@ -170,8 +171,36 @@ export class Browser {
     }
   }
 
+  /** Starts keeping the responses to the page's requests, for `response` checks. Each call starts an empty list. */
+  async listen(): Promise<void> {
+    await this.run(LISTEN)
+  }
+
+  async stopListening(): Promise<void> {
+    await this.run(STOP).catch(() => {})
+  }
+
+  /** The responses kept since `listen`, or null when nothing listens. */
+  async responses(): Promise<SeenResponse[] | null> {
+    return (await this.run(READ)) as SeenResponse[] | null
+  }
+
   /** Asks again every 100 ms until the page matches, or `within` (5 s by default) is over. */
   async check(check: UiCheck) {
+    if (check.response) {
+      const response = check.response
+      const attempt = async (): Promise<Mismatch[]> => {
+        try {
+          return judgeResponse(response, await this.responses())
+        } catch (error) {
+          return [{ path: describeUiCheck(check), expected: 'a readable page', actual: errorLine(error as Error) }]
+        }
+      }
+      const { value, ...rest } = await poll(attempt, (found) => !found.length, milliseconds(check.within, UI_CHECK_TIMEOUT), 100)
+      // A failure shows the response it is about, the last one to this request, so that the cause can be seen.
+      const last = value.length ? matchingResponses(response, (await this.responses().catch(() => null)) ?? []).at(-1) : undefined
+      return { mismatches: value, ...(last && { response: last }), ...rest }
+    }
     const attempt = async (): Promise<Omit<Mismatch, 'path'> | null> => {
       try {
         if (check.mcp) {

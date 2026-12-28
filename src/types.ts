@@ -37,6 +37,14 @@ export interface Action {
 
 export type TextMatcher = Pick<Matcher, 'equals' | 'contains' | 'matches'>
 
+/** A response to a request that the page made during the step. */
+export interface ResponseCheck {
+  method?: string
+  url: string | TextMatcher
+  status?: Matcher | Scalar
+  body?: Record<string, Matcher | Scalar>
+}
+
 /** Exactly one check is set, plus an optional `within`. */
 export interface UiCheck {
   visible?: Target
@@ -44,6 +52,7 @@ export interface UiCheck {
   text?: Target & TextMatcher
   count?: Target & { equals?: number; min?: number; max?: number }
   url?: TextMatcher
+  response?: ResponseCheck
   mcp?: ToolCall
   within?: string
 }

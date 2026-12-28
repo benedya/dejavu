@@ -45,6 +45,7 @@ steps:
         - url: { matches: "/orders/\\d+$" }
         - visible: { role: heading, name: Thank you }
         - text: { testId: cart-count, equals: "0" }
+        - response: { method: POST, url: /api/checkout, status: 201, body: { orderId: { exists: true } } }
     capture:
       orderId: { from: url, regex: "/orders/(\\d+)$" }
 

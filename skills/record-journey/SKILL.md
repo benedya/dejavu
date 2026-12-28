@@ -37,7 +37,11 @@ The conversation is the same everywhere. Only the tools differ, and the ones you
 | Undo | Drop it from your notes | `undo_last_step` |
 | Save | Write the YAML for `save_journey`, which replays it | `save_journey`, then replay it yourself |
 
-If you have both sets, ask once which browser to use. If you have neither, Dejavu is not set up or not connected yet:
+**Record in Dejavu's own browser.** When you have `do_ui_step`, use it, and its Playwright browser, for every action and
+check. Do not click in another browser you may have, such as a browser extension or a browser pane, even when the app
+is open there: Dejavu records only what happens in its own browser, and only there can it check the requests the page
+makes (`response` checks). Use Chrome only when you have no `do_ui_step`, and say once at the start that `response`
+checks are not available there. If you have neither, Dejavu is not set up or not connected yet:
 use the **setup-dejavu** skill, which installs it, creates its folder and connects the Dejavu MCP server. If you do not
 have that skill, point the person to the manual steps in the Dejavu README, and stop.
 
@@ -112,6 +116,11 @@ Look at the page after the action. Ask what to remember, and suggest one or two 
   Suggest "at least" when the data can grow.
 - Check it now and report the result. Checks need a stable locator too, by the same rules.
 - Do not check values that change per run, such as an order number. Check the pattern, or capture the value.
+- **Own browser:** `do_ui_step` lists the requests the page made in this step, such as `POST /api/checkout 201`. When an
+  action sends one that matters, such as a form that saves something, offer a `response` check of its method, path and
+  status, and of a body field that proves it worked:
+  `response: { method: POST, url: /api/checkout, status: 201, body: { orderId: { exists: true } } }`.
+  Leave out the page's own loads and prefetches. Do not check body values that change per run.
 
 ## 3. Backend checks
 

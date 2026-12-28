@@ -4,6 +4,7 @@ import { CONFIG_FILE, resolveConfig, type Config } from './config.js'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { stringify } from 'yaml'
 import { Browser } from './browser.js'
+import { listResponses } from './response.js'
 import { createScope, formatFailure, runStateCheck } from './execute.js'
 import { appGuide, guide, instructions } from './guide.js'
 import { maskTools, secretsFor } from './mask.js'
@@ -183,7 +184,8 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
     },
     {
       name: 'do_ui_step',
-      description: 'Perform one action in the browser and, if it works, record it. Returns the page afterwards.',
+      description:
+        "Perform one action in Dejavu's own browser and, if it works, record it. Returns the requests the page made in this step and the page afterwards.",
       readOnly: false,
       input: input({ ...stepInput, action: part('action') }, ['step', 'action']),
       run: async ({ action, ...about }: StepInput & { action: Action }) => {
@@ -194,10 +196,17 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         if (step.expect || step.capture)
           throw new Error('This step already has checks, and those run after its actions. Start a new step')
         const hint = refuseLiterals(action)
+        // Like the replay, keep the responses from the step's first action on, for `response` checks.
+        if (!step.do?.length) await browser.listen()
         await browser.act(interpolate(action, scope), interpolate(current().baseUrl, scope))
         ;(step.do ??= []).push(action)
         save()
-        return `Recorded.${hint}\n${await look(browser)}`
+        await sleep(500)
+        const requests = listResponses((await browser.responses()) ?? [])
+        const sent = requests.length
+          ? `\nRequests the page made in this step, which a \`response\` check can check:\n${requests.join('\n')}`
+          : ''
+        return `Recorded.${hint}${sent}\n${await look(browser)}`
       },
     },
     {
@@ -211,9 +220,9 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         const { browser, scope } = current()
         const { step, save } = draftStep(about)
         const hint = refuseLiterals(check)
-        const { mismatches } = await browser.check(interpolate(check, scope))
+        const { mismatches, ...found } = await browser.check(interpolate(check, scope))
         if (mismatches.length)
-          throw new Error(`Not recorded. ${formatFailure({ message: 'The check fails now', mismatches })}`)
+          throw new Error(`Not recorded. ${formatFailure({ message: 'The check fails now', mismatches, ...('response' in found && { response: found.response }) })}`)
         ;((step.expect ??= {}).ui ??= []).push(check)
         save()
         return `Recorded. The check passes.${hint}`

@@ -396,7 +396,8 @@ To try the recording tools by hand, without an agent, run `make inspect` in the 
 
 ## Recording from the Claude in Chrome side panel
 
-Here Claude clicks in your own Chrome, and Dejavu checks the system and saves the journey. Claude reaches its own
+Here Claude clicks in your own Chrome, and Dejavu checks the system and saves the journey. Recording in Dejavu's own browser
+(above) is preferred: only there can a journey check the requests the page makes (`response` checks). Claude reaches its own
 connectors from the internet, so this needs a tunnel. The demo's Makefile uses [zrok](https://zrok.io).
 
 ```bash

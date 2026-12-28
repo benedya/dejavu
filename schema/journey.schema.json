@@ -599,6 +599,71 @@
           "minProperties": 1,
           "description": "The current URL. `equals` with a leading slash compares the path and query only."
         },
+        "response": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ],
+              "description": "The request method. Any, when left out."
+            },
+            "url": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "description": "Path of the request, such as /api/checkout. Compares the path only, without the query."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "equals": {
+                      "type": [
+                        "string",
+                        "number"
+                      ],
+                      "description": "The whole value, ignoring extra whitespace."
+                    },
+                    "contains": {
+                      "type": [
+                        "string",
+                        "number"
+                      ],
+                      "description": "Part of the value."
+                    },
+                    "matches": {
+                      "type": "string",
+                      "description": "Regular expression."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "minProperties": 1
+                }
+              ],
+              "description": "Which request. A path compares the path only; `equals`, `contains` or `matches` work like the `url` check."
+            },
+            "status": {
+              "$ref": "#/definitions/matcher",
+              "description": "The status code, such as 201, or a matcher such as { lt: 400 }."
+            },
+            "body": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/definitions/matcher"
+              },
+              "description": "Paths in the body, parsed when it is JSON, and what each must hold, as in a state check."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "url"
+          ],
+          "description": "A response to a request that the page made during this step, such as the POST sent by a click. Passes when any matching response fits."
+        },
         "mcp": {
           "$ref": "#/definitions/toolCall",
           "description": "Call a tool of the page connector directly. Passes when the tool succeeds, for example browser_verify_value."
@@ -634,6 +699,11 @@
         {
           "required": [
             "url"
+          ]
+        },
+        {
+          "required": [
+            "response"
           ]
         },
         {

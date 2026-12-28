@@ -116,13 +116,34 @@ export const definitions: Record<string, Schema> = {
         ...object(textMatcher, { minProperties: 1 }),
         description: 'The current URL. `equals` with a leading slash compares the path and query only.',
       },
+      response: {
+        ...object(
+          {
+            method: { enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], description: 'The request method. Any, when left out.' },
+            url: {
+              oneOf: [
+                string('Path of the request, such as /api/checkout. Compares the path only, without the query.'),
+                object(textMatcher, { minProperties: 1 }),
+              ],
+              description: 'Which request. A path compares the path only; `equals`, `contains` or `matches` work like the `url` check.',
+            },
+            status: { ...ref('matcher'), description: 'The status code, such as 201, or a matcher such as { lt: 400 }.' },
+            body: {
+              ...mapOf(ref('matcher'), 'Paths in the body, parsed when it is JSON, and what each must hold, as in a state check.'),
+            },
+          },
+          { required: ['url'] },
+        ),
+        description:
+          'A response to a request that the page made during this step, such as the POST sent by a click. Passes when any matching response fits.',
+      },
       mcp: {
         ...ref('toolCall'),
         description: 'Call a tool of the page connector directly. Passes when the tool succeeds, for example browser_verify_value.',
       },
       within: { ...within, description: `${within.description} Default 5s.` },
     },
-    oneOfKeys('visible', 'hidden', 'text', 'count', 'url', 'mcp'),
+    oneOfKeys('visible', 'hidden', 'text', 'count', 'url', 'response', 'mcp'),
   ),
   capture: object(
     {

@@ -1,4 +1,5 @@
 import { describeMatcher } from './match.js'
+import { describeRequest } from './response.js'
 import type { Journey, StateCheck, Step, ToolCall, UiCheck } from './types.js'
 import { describeAction, describeTarget, describeToolCall } from './ui.js'
 
@@ -29,8 +30,16 @@ export const CONNECT = 'connect'
 export const stepId = (phase: string, index: number) => `${phase}.${index}`
 export const itemId = (step: string, kind: Kind, index: number) => `${step}.${kind}.${index}`
 
-function describeCheck({ visible, hidden, text, count, url, mcp }: UiCheck): string {
+function describeCheck({ visible, hidden, text, count, url, response, mcp }: UiCheck): string {
   if (mcp) return describeToolCall(mcp)
+  if (response) {
+    const { status, body = {} } = response
+    const parts = [
+      status !== undefined && `status ${describeMatcher(status)}`,
+      ...Object.entries(body).map(([path, matcher]) => `body.${path} ${describeMatcher(matcher)}`),
+    ].filter(Boolean)
+    return `response to ${describeRequest(response)}${parts.length ? `, ${parts.join(', ')}` : ''}`
+  }
   if (visible) return `${describeTarget(visible)} is visible`
   if (hidden) return `${describeTarget(hidden)} is hidden`
   if (text) return `${describeTarget(text)} ${describeMatcher({ equals: text.equals, contains: text.contains, matches: text.matches })}`

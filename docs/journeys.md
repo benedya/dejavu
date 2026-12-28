@@ -110,7 +110,24 @@ Each check retries until it passes, for 5 seconds unless it has `within`, such a
 | `text: <target>` with `equals`, `contains` or `matches` | the one matched element's text fits |
 | `count: <target>` with `equals`, `min` or `max` | the number of visible matches fits |
 | `url` with `equals`, `contains` or `matches` | the current URL fits. `equals: /cart` compares the path |
+| `response` with `url`, and optional `method`, `status` and `body` | a response to a request the page made in this step fits |
 | `mcp: { connector, tool, args }` | that page connector tool succeeds |
+
+A `response` check watches the requests the page itself makes, such as the POST that a click sends. Dejavu starts
+watching before the step's actions, through Playwright, without changing the page, and stops at the end of the step:
+
+```yaml
+    do:
+      - click: { role: button, name: Place order }
+    expect:
+      ui:
+        - response: { method: POST, url: /api/checkout, status: 201, body: { orderId: { exists: true } } }
+```
+
+`url` as a path compares the path only, without the query; `{ equals | contains | matches }` works like the `url` check.
+`status` and each path in `body` take the same matchers as a state check. It passes when any matching response fits, and
+a failure shows only the fields it checks. It sees the page's fetch, XHR and page loads in the same tab, not WebSockets
+or requests your server makes to other services.
 
 ### expect.state: system checks
 

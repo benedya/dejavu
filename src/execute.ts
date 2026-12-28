@@ -1,3 +1,4 @@
+import { formatResponse, type SeenResponse } from './response.js'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,6 +20,8 @@ export interface Failure {
   call?: ToolCall
   mismatches?: Mismatch[]
   result?: unknown
+  /** The response a failed `response` check is about. */
+  response?: SeenResponse
   attempts?: number
   elapsed?: number
 }
@@ -70,12 +73,13 @@ const show = (value: unknown, limit = 300) => {
 }
 
 export function formatFailure(failure: Failure): string {
-  const { message, call, mismatches = [], result, attempts, elapsed } = failure
+  const { message, call, mismatches = [], result, response, attempts, elapsed } = failure
   const lines = [message]
   if (call) lines.push(`  call:     ${call.connector}.${call.tool} ${show(call.args ?? {}, 1000)}`)
   for (const { path, expected, actual } of mismatches)
     lines.push(`  ${path}`, `    expected: ${expected}`, `    actual:   ${typeof actual === 'string' ? actual : show(actual)}`)
   if (call && result !== undefined) lines.push(`  result:   ${show(result, 1000)}`)
+  if (response) lines.push(`  response: ${formatResponse(response).split('\n').join('\n    ')}`)
   if (attempts && attempts > 1) lines.push(`  tried ${attempts} times over ${((elapsed ?? 0) / 1000).toFixed(1)}s`)
   return lines.join('\n')
 }
@@ -169,43 +173,50 @@ export async function runStep(context: Context, step: Step, id = ''): Promise<vo
   for (const [index, raw] of (step.call ?? []).entries()) {
     await attempt('call', index, `${raw.connector}.${raw.tool}`, async () => connectors.call(interpolate(raw, scope)))
   }
-  for (const [index, raw] of (step.do ?? []).entries()) {
-    await attempt('do', index, describeAction(raw), async () => browser().act(interpolate(raw, scope), baseUrl))
-    await pause()
-  }
-  if (!step.do?.length) await pause()
+  // A response check sees the responses to the requests made from here on, so it listens before the actions.
+  const listens = (step.expect?.ui ?? []).some((check) => check.response)
+  if (listens) await browser().listen()
+  try {
+    for (const [index, raw] of (step.do ?? []).entries()) {
+      await attempt('do', index, describeAction(raw), async () => browser().act(interpolate(raw, scope), baseUrl))
+      await pause()
+    }
+    if (!step.do?.length) await pause()
 
-  // Every check in a group runs, so one failure does not hide the next.
-  const uiFailures: Failure[] = []
-  for (const [index, raw] of (step.expect?.ui ?? []).entries()) {
-    const failure = await track('ui', index, async () => {
-      await beat()
-      const { mismatches, attempts, elapsed } = await browser().check(interpolate(raw, scope))
-      return mismatches.length ? { message: 'Page is not as expected', mismatches, attempts, elapsed } : undefined
-    })
-    if (failure) uiFailures.push(failure)
-  }
-  if (uiFailures.length) throw new StepFailed(uiFailures)
+    // Every check in a group runs, so one failure does not hide the next.
+    const uiFailures: Failure[] = []
+    for (const [index, raw] of (step.expect?.ui ?? []).entries()) {
+      const failure = await track('ui', index, async () => {
+        await beat()
+        const { mismatches, attempts, elapsed, ...found } = await browser().check(interpolate(raw, scope))
+        return mismatches.length ? { message: 'Page is not as expected', mismatches, ...found, attempts, elapsed } : undefined
+      })
+      if (failure) uiFailures.push(failure)
+    }
+    if (uiFailures.length) throw new StepFailed(uiFailures)
 
-  for (const [index, [name, raw]] of Object.entries(step.capture ?? {}).entries()) {
-    await attempt('capture', index, `capture ${name}`, async () => {
-      scope.captured[name] = await browser().capture(interpolate(raw, scope))
-    })
-  }
+    for (const [index, [name, raw]] of Object.entries(step.capture ?? {}).entries()) {
+      await attempt('capture', index, `capture ${name}`, async () => {
+        scope.captured[name] = await browser().capture(interpolate(raw, scope))
+      })
+    }
 
-  const stateFailures: Failure[] = []
-  for (const [index, raw] of (step.expect?.state ?? []).entries()) {
-    const failure = await track('state', index, async () => {
-      await beat()
-      try {
-        return (await runStateCheck(context, raw)).failure
-      } catch (error) {
-        return { message: (error as Error).message }
-      }
-    })
-    if (failure) stateFailures.push(failure)
+    const stateFailures: Failure[] = []
+    for (const [index, raw] of (step.expect?.state ?? []).entries()) {
+      const failure = await track('state', index, async () => {
+        await beat()
+        try {
+          return (await runStateCheck(context, raw)).failure
+        } catch (error) {
+          return { message: (error as Error).message }
+        }
+      })
+      if (failure) stateFailures.push(failure)
+    }
+    if (stateFailures.length) throw new StepFailed(stateFailures)
+  } finally {
+    if (listens) await browser().stopListening()
   }
-  if (stateFailures.length) throw new StepFailed(stateFailures)
 }
 
 /** The longest a journey can take when every wait runs out, so a test timeout only fires on a hang. */

@@ -1,3 +1,4 @@
+import { describeRequest } from './response.js'
 import type { Action, Target, ToolCall, UiCheck } from './types.js'
 
 /** How the journey's actions and checks are described in reports and in the progress panel. */
@@ -36,6 +37,7 @@ export function describeToolCall({ connector, tool, args = {} }: ToolCall): stri
 
 export function describeUiCheck(check: UiCheck): string {
   if (check.url) return 'page URL'
+  if (check.response) return `response to ${describeRequest(check.response)}`
   if (check.visible) return `${describeTarget(check.visible)} is visible`
   if (check.hidden) return `${describeTarget(check.hidden)} is hidden`
   if (check.text) return `text of ${describeTarget(check.text)}`
