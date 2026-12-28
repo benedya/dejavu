@@ -136,7 +136,7 @@ Run them in the app, or below it.
 ```text
 dejavu init                  add Dejavu to this app (--base-url, --journeys)
 dejavu run [journeys...]     replay journeys, by default all in the journeys folder
-                                (--headed, --delay, --workers, --retries, --report-dir, --env-file)
+                                (--watch, --headed, --delay, --workers, --retries, --report-dir, --env-file)
 dejavu validate [journeys...] check journeys without running them
 dejavu mcp                   recording server for an agent such as Claude Code (--headless)
 dejavu mcp --http            the same over HTTP, for the Claude in Chrome side panel (--port)
@@ -152,8 +152,11 @@ A journey can be given by its name, such as `npx dejavu run checkout`, which fin
 trace from Playwright MCP. Each journey gets its own Playwright MCP server and a fresh browser profile, so journeys can run
 in parallel.
 
-To watch a journey, add `--headed --delay 2s`. Two windows open: the progress panel at the left, and the browser that
-Playwright MCP drives next to it, with a cursor and the element that each action uses. The active step is open; click any
+To watch a journey, add `--watch`, such as `npx dejavu run checkout --watch`. It shows the browser and waits 2 seconds
+after each action. Give another wait in seconds, such as `--watch 5` or `--watch 0.5`. It does what `--headed --delay 2s`
+does. Two windows open: the progress panel at the left, and
+the browser that Playwright MCP drives next to it, with a mouse pointer that moves to each element, an outline around
+it and a ring where it clicks. The active step is open; click any
 other step to open it too. **Pause** stops before the next action or check. While paused, **Run next action** or
 **Run next check** runs just that one, and **Play** continues. The panel closes 10 seconds after the end, unless you
 press **Keep open**. **Minimize** turns the panel into a small bar with the current step; click the bar to get it back.

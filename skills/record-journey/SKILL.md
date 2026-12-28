@@ -183,4 +183,4 @@ Sum up the step, then offer the choices:
    > ```
    > npx dejavu run remove-from-cart
    > ```
-   > Add `--headed` to watch it.
+   > Add `--watch` to watch it in a browser.

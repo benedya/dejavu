@@ -21,7 +21,7 @@ test:
 
 # The same, in a visible browser with the progress panel.
 watch:
-	npx dejavu run $(JOURNEY) --headed --delay 2s
+	npx dejavu run $(JOURNEY) --watch
 
 # Try the recording tools by hand in the MCP Inspector.
 inspect:

@@ -4,7 +4,7 @@
   "description": "A small shop that uses Dejavu like any other app would",
   "scripts": {
     "journeys": "dejavu run",
-    "journeys:watch": "dejavu run --headed --delay 2s"
+    "journeys:watch": "dejavu run --watch"
   },
   "devDependencies": {
     "dejavu": "file:../.."

@@ -15,6 +15,9 @@ import { encodeOptions } from './playwright/options.js'
 import { builtins, type BuiltinName } from './servers/index.js'
 import type { Journey } from './types.js'
 
+/** How long --watch waits after each action, so that someone can follow it. */
+const WATCH_DELAY = 2000
+
 const SUFFIX = /\.journey\.(ya?ml|json)$/
 const SKIPPED = new Set(['node_modules', '.git', 'dist', '.next'])
 
@@ -102,16 +105,30 @@ program
   .description('replay journeys in a browser and check the system state')
   .argument('[paths...]', `journey names, files or folders, such as checkout. Default: journeys in ${CONFIG_FILE}`)
   .option('--headed', 'show the browser', false)
-  .option('--delay <time>', 'with --headed: show the progress and each click, and wait after it, such as 2s', duration, 0)
+  .option('--delay <time>', 'with --headed: show the progress and each click, and wait after it, such as 2s', duration)
+  .option('--watch [seconds]', 'to watch it: show the browser and wait after each action, 2 seconds unless given', false)
   .option('--workers <n>', 'how many journeys to run at once', wholeNumber(1))
   .option('--retries <n>', 'how often to retry a failed journey', wholeNumber(0), 0)
   .option('--report-dir <path>', `where to write the reports. Default: reportDir in ${CONFIG_FILE}`)
   .option('--env-file <path>', 'load environment variables from a file')
   .action((paths: string[], options) => {
+    // `--watch checkout` names a journey, while `--watch 5` and `--watch 1.5s` set the wait.
+    let watch: number | undefined
+    if (options.watch === true) watch = WATCH_DELAY
+    else if (typeof options.watch === 'string') {
+      if (/^\d+(\.\d+)?$/.test(options.watch)) watch = Number(options.watch) * 1000
+      else if (/^\d+(ms|s|m)$/.test(options.watch)) watch = duration(options.watch)
+      else {
+        paths = [options.watch, ...paths]
+        watch = WATCH_DELAY
+      }
+    }
     if (options.envFile) {
       if (!existsSync(options.envFile)) fail(`${options.envFile} does not exist`)
       process.loadEnvFile(options.envFile)
     }
+    const headed = options.headed || watch !== undefined
+    const delay = options.delay ?? watch ?? 0
     const files = findJourneys(pathsOrJourneys(paths))
     const { root, reportDir } = config()
     const missing = new Set(loadAll(files).flatMap((journey) => missingEnv(journey, process.env)))
@@ -133,10 +150,10 @@ program
             files,
             root,
             reportDir: options.reportDir ? resolve(options.reportDir) : reportDir,
-            headed: options.headed,
-            delay: options.delay,
+            headed,
+            delay,
             // Journeys that someone watches run one after the other.
-            workers: options.workers ?? (options.delay ? 1 : undefined),
+            workers: options.workers ?? (delay ? 1 : undefined),
             retries: options.retries,
           }),
         },
