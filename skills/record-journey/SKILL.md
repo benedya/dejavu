@@ -1,6 +1,6 @@
 ---
 name: record-journey
-description: Guide a person through recording a user journey as an automated test with the Dejavu tools, asking what to do, what to check on the page and what to check on the backend, until they finish. Use when they say "create a new user journey", "record a journey", "start a test", "test this flow", or continue, save or finish a journey that is being recorded.
+description: Guide a person through recording a user journey as an automated test with the Dejavu tools, asking what to do, what to check on the page and what to check on the backend, until they finish. Use when they say "create a new user journey", "record a journey", "start a test", "test this flow", or continue, save or finish a journey that is being recorded. Also use it to edit, change or update a saved journey: "edit the checkout journey", "change a step", "add a check to a journey".
 ---
 
 # Recording a user journey
@@ -44,6 +44,32 @@ makes (`response` checks). Use Chrome only when you have no `do_ui_step`, and sa
 checks are not available there. If you have neither, Dejavu is not set up or not connected yet:
 use the **setup-dejavu** skill, which installs it, creates its folder and connects the Dejavu MCP server. If you do not
 have that skill, point the person to the manual steps in the Dejavu README, and stop.
+
+## Edit a saved journey
+
+Use this when the person asks to edit, change or update a journey that is already saved. It needs `open_journey`, so
+only in Dejavu's own browser. Without it, edit the YAML file as they ask, then replay it with `npx dejavu run <name>`.
+Follow these steps exactly, in this order. Do not read the journey file, explore the app or ask anything else.
+
+1. If the name is unclear, call `get_started`, which lists the saved journeys, and ask which one. Otherwise go on.
+2. Call `open_journey` with its name. It replays the journey's setup and first step in Dejavu's browser, and lists the
+   steps with a marker where the browser is.
+3. Show the person the numbered steps and ask what to change. If their request already said what, such as "add a check
+   that the total is shown after Open the cart", ask only to confirm it: "I'll add it to step 3, Open the cart. Go
+   ahead?"
+4. Go to the place of the change with `go_to_step`, then change it with the recording tools, as in 1 to 3 of the loop
+   below, one question at a time:
+   - **Add a step before step N:** `go_to_step` N, then record the new step under a new name.
+   - **Add a check to step N:** `go_to_step` N + 1. Step N is then the last one, so `add_ui_check`,
+     `capture_value` and `add_backend_check` with its name add to it.
+   - **Change step N:** `go_to_step` N, `remove_step` N, then record it again under the same name.
+   - **Remove step N:** `go_to_step` N, then `remove_step` N.
+   - **Add steps at the end:** `go_to_step` with the number after the last step.
+5. Ask "Anything else to change?" When they say no, call `save_journey` without `path`. It replays the steps after the
+   browser first and saves to the same file only if they pass. Steps that were not changed keep their text and comments.
+6. If a step fails, nothing is saved, and the browser stays where it failed. Show the person the error and ask: fix that
+   step (`remove_step` it and record it again), or stop without saving. Do nothing else until they answer.
+7. End with the result and the command that runs the journey, as in Finish step 4.
 
 ## Start
 

@@ -183,3 +183,10 @@ Work in any text value:
 
 Write `$${` for a literal `${`. A value that changes on every run is never typed as a literal: capture it or use a
 variable.
+
+## Editing
+
+Edit a journey file by hand, then check it with `npx dejavu validate` and `npx dejavu run <name>`. Or ask an AI agent
+with the Dejavu MCP server to edit it, such as "edit the checkout journey": it opens the journey in Dejavu's browser,
+replays it up to the step to change, and saves to the same file only if the steps after the change still pass. Steps
+that weren't changed keep their text and comments.

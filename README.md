@@ -400,6 +400,13 @@ which you installed in step 5, and which the Dejavu MCP server's `get_started` t
 captured values when they are typed as literals. The journey is saved in the journeys folder, without the settings that
 come from the config. Review the file, then commit it.
 
+### Editing a saved journey
+
+Ask the agent: "Edit the checkout journey." It opens the journey in Dejavu's browser, runs its first step, lists the
+steps and asks what to change. It then replays up to the step in question, where you can add, change or remove steps
+and checks as when recording. When you're done, it replays the steps after the change, and saves to the same file only
+if they still pass. Steps that you didn't change keep their text and comments.
+
 To try the recording tools by hand, without an agent, run `make inspect` in the demo. It opens the MCP Inspector.
 
 ## Recording from the Claude in Chrome side panel

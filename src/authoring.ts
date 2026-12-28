@@ -1,11 +1,11 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { CONFIG_FILE, resolveConfig, type Config } from './config.js'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { stringify } from 'yaml'
+import { Document, isNode, isScalar, isSeq, parseDocument, visit, type Node } from 'yaml'
 import { Browser } from './browser.js'
 import { listResponses } from './response.js'
-import { createScope, formatFailure, runBackendCheck } from './execute.js'
+import { createScope, formatFailure, runBackendCheck, runStep } from './execute.js'
 import { appGuide, guide, instructions } from './guide.js'
 import { maskTools, secretsFor } from './mask.js'
 import { interpolate, type Scope } from './interpolate.js'
@@ -23,6 +23,75 @@ interface Session {
   journey: Journey
   scope: Scope
   connectors: Connectors
+  /** Set when a saved journey is open for editing. */
+  edit?: Edit
+}
+
+/**
+ * A saved journey that is open for editing. The draft's steps are the ones before the place being edited, and the
+ * browser is where they leave it, so the recording tools work as for a new journey. `rest` are the steps after it.
+ */
+interface Edit {
+  file: string
+  /** The file as it was opened. Steps that are not changed keep their text, comments included. */
+  text: string
+  /** The steps as they were opened: a step that is still one of these objects was not changed. */
+  original: Step[]
+  rest: Step[]
+}
+
+/** YAML as a person would write it: a map of plain values on one line, such as a locator { role: button, name: Save }. */
+export function toYaml(value: unknown): string {
+  const document = new Document(value)
+  visit(document, {
+    Map(_, map, path) {
+      // A list item stays a block, as in - goto: /cart
+      if (isSeq(path.at(-1))) return
+      const plain = map.items.every((pair) => isScalar(pair.value) && !String(pair.value.value).includes('\n'))
+      const length = map.items.reduce((sum, pair) => sum + String(isScalar(pair.key) ? pair.key.value : pair.key).length + String(isScalar(pair.value) ? pair.value.value : '').length + 4, 4)
+      if (map.items.length && plain && length <= 80) map.flow = true
+    },
+  })
+  return document.toString({ lineWidth: 110 })
+}
+
+/**
+ * Writes an edited journey back to its file. A step that was not changed keeps its text exactly, comments included,
+ * so only the steps that changed differ from the file as it was.
+ */
+export function editedText(text: string, original: Step[], steps: Step[]): string {
+  const sequence = parseDocument(text).get('steps', true)
+  if (!isSeq(sequence) || sequence.flow || !sequence.items.length || sequence.items.some((item) => !isNode(item) || !item.range))
+    return toYaml({ ...(parseDocument(text).toJS() as Journey), steps })
+  const lineStart = (offset: number) => text.lastIndexOf('\n', offset - 1) + 1
+  const lineEnd = (offset: number) => {
+    const end = text.indexOf('\n', offset)
+    return end < 0 ? text.length : end + 1
+  }
+  const items = sequence.items as Node[]
+  const starts = items.map((item) => lineStart(item.range![0]))
+  const end = lineEnd(items.at(-1)!.range![2] - 1)
+  // Each step's text runs to the next one. Comment lines just above a step belong to that step.
+  const parts = items.map((_, index) => text.slice(starts[index], starts[index + 1] ?? end))
+  for (let index = 0; index + 1 < parts.length; index++) {
+    const lines = parts[index]!.split(/(?<=\n)/)
+    let cut = lines.length
+    while (cut > 0 && /^\s*#/.test(lines[cut - 1]!)) cut--
+    parts[index + 1] = lines.slice(cut).join('') + parts[index + 1]
+    parts[index] = lines.slice(0, cut).join('')
+  }
+  const indent = ' '.repeat(starts[0]! === items[0]!.range![0] ? 0 : text.slice(starts[0], items[0]!.range![0]).search(/-/))
+  const blank = /\n\s*\n$/.test(parts[0]!) ? '\n' : ''
+  const written = steps.map((step) => {
+    const index = original.indexOf(step)
+    if (index >= 0) return parts[index]!.endsWith('\n') ? parts[index]! : `${parts[index]}\n`
+    const yaml = toYaml([step])
+    return yaml.replace(/^(?=.)/gm, indent) + blank
+  })
+  let body = written.join('')
+  // The last step has no blank line after it, as before.
+  if (!/\n\s*\n$/.test(text.slice(starts.at(-1), end))) body = body.replace(/\n\s*\n$/, '\n')
+  return text.slice(0, starts[0]) + body + text.slice(end)
 }
 
 interface StepInput {
@@ -79,6 +148,8 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
     const last = steps.at(-1)
     if (last?.name !== name && steps.some((step) => step.name === name))
       throw new Error(`Step "${name}" is already finished. Add to the last step or start a new one`)
+    if (last?.name !== name && current().edit?.rest.some((step) => step.name === name))
+      throw new Error(`Step "${name}" comes later in the journey. Give the new step another name`)
     const step: Step = last?.name === name ? structuredClone(last) : { name }
     if (description) step.description = description
     const save = () => {
@@ -93,6 +164,64 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       })
     }
     return { step, save }
+  }
+
+  /**
+   * Opens the browser and the connectors for a draft, and makes it the session. The page connector is the config's,
+   * or else a built-in Playwright one that the journey names itself, so that it replays as it was recorded.
+   */
+  const begin = async (journey: Journey, edit?: Edit): Promise<Session> => {
+    const baseUrl = journey.baseUrl ?? config.baseUrl
+    if (baseUrl === undefined) throw new Error(`Give baseUrl, or set it in ${CONFIG_FILE}`)
+    const scope = createScope(journey)
+    interpolate(baseUrl, scope)
+    await close()
+    const connectors = new Connectors({ headed: !headless })
+    // The config's connectors are shared by every journey, so the journey file does not repeat them.
+    const own = { ...config.connectors, ...journey.connectors }
+    const page = Object.entries(own).find(([, connector]) => isPageConnector(connector))?.[0]
+    if (!page) {
+      journey.connectors = { ...journey.connectors, browser: { builtin: 'playwright' } }
+      own.browser = journey.connectors.browser!
+    }
+    for (const [name, connector] of Object.entries(own)) await connectors.add(name, interpolate(connector, scope))
+    const pageName = page ?? 'browser'
+    const browser = new Browser(connectors, pageName)
+    // The pointer, as in --watch, so that whoever records sees each click. Only in the visible browser that Dejavu starts itself.
+    const pageConnector = own[pageName]
+    if (!headless && pageConnector && 'builtin' in pageConnector && pageConnector.builtin === 'playwright') browser.showActions(500)
+    session = { browser, baseUrl, journey, scope, connectors, ...(edit && { edit }) }
+    return session
+  }
+
+  /** Runs saved steps as the replay does, checks included. Each one that passes moves from the rest to the draft. */
+  const replay = async (count: number): Promise<void> => {
+    const { browser, baseUrl, scope, connectors, journey, edit } = current()
+    const context = { browser, baseUrl: interpolate(baseUrl, scope), scope, connectors }
+    for (let index = 0; index < count && edit!.rest.length; index++) {
+      const step = edit!.rest[0]!
+      try {
+        await runStep(context, step)
+      } catch (error) {
+        const number = journey.steps.length + 1
+        throw new Error(`Step ${number}, "${step.name}", fails now. The browser is where it fails:\n${(error as Error).message}`)
+      }
+      journey.steps.push(edit!.rest.shift()!)
+    }
+  }
+
+  const runSetup = async (): Promise<void> => {
+    const { browser, baseUrl, scope, connectors, journey } = current()
+    const context = { browser, baseUrl: interpolate(baseUrl, scope), scope, connectors }
+    for (const step of journey.setup ?? []) await runStep(context, step)
+  }
+
+  /** The journey's steps, numbered, with a marker where the next recorded step goes. */
+  const overview = (): string => {
+    const { journey, edit } = current()
+    const done = journey.steps.map((step, index) => `${index + 1}. ${step.name}`)
+    const rest = (edit?.rest ?? []).map((step, index) => `${journey.steps.length + index + 1}. ${step.name}`)
+    return [...done, `   <- the browser is here; a new step goes here`, ...rest].join('\n')
   }
 
   const refuseLiterals = (value: unknown): string => {
@@ -143,34 +272,14 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       run: async (args: { name: string; baseUrl?: string; description?: string; vars?: Record<string, Scalar> }) => {
         const { name, description, vars } = args
         const own = args.baseUrl !== undefined && args.baseUrl !== config.baseUrl ? args.baseUrl : undefined
-        const baseUrl = own ?? config.baseUrl
-        if (baseUrl === undefined) throw new Error(`Give baseUrl, or set it in ${CONFIG_FILE}`)
-        const scope = createScope({ vars })
-        interpolate(baseUrl, scope)
-        await close()
-        const connectors = new Connectors({ headed: !headless })
-        // The config's connectors are shared by every journey, so the journey file does not repeat them.
-        for (const [name, connector] of Object.entries(config.connectors)) await connectors.add(name, interpolate(connector, scope))
-        const page = Object.entries(config.connectors).find(([, connector]) => isPageConnector(connector))?.[0]
-        const added: Record<string, Connector> = {}
-        if (!page) {
-          added.browser = { builtin: 'playwright' }
-          await connectors.add('browser', added.browser)
-        }
-        const journey: Journey = {
+        const { scope, connectors } = await begin({
           name,
           ...(description && { description }),
           ...(own !== undefined && { baseUrl: own }),
-          ...(!page && { connectors: added }),
           ...(vars && { vars }),
           steps: [],
-        }
-        const browser = new Browser(connectors, page ?? 'browser')
-        // The pointer, as in --watch, so that whoever records sees each click. Only in the visible browser that Dejavu starts itself.
-        const pageConnector = page ? config.connectors[page] : undefined
-        const builtin = !pageConnector || ('builtin' in pageConnector && pageConnector.builtin === 'playwright')
-        if (builtin && !headless) browser.showActions(500)
-        session = { browser, baseUrl, journey, scope, connectors }
+        })
+        const baseUrl = current().baseUrl
         return {
           started: name,
           app: interpolate(baseUrl, scope),
@@ -178,6 +287,63 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
           vars: scope.vars,
           ...(config.envKeys.length && { testData: config.envKeys.map((key) => `\${env.${key}}`) }),
         }
+      },
+    },
+    {
+      name: 'open_journey',
+      description:
+        "Open a saved journey to edit it: replays its setup and first step in Dejavu's browser, and lists its steps. The recording tools then work at that point. Replaces a draft that was not saved.",
+      readOnly: false,
+      input: input({ name: { type: 'string', description: 'The journey, as in `dejavu run <name>`.' } }, ['name']),
+      run: async ({ name }: { name: string }) => {
+        const file = resolve(config.journeys, `${name.replace(/\.journey\.yaml$/, '')}.journey.yaml`)
+        const inside = relative(process.cwd(), file)
+        if (!existsSync(file)) throw new Error(`There is no ${inside}`)
+        const text = readFileSync(file, 'utf8')
+        parseJourney(text, inside, config)
+        // The file's own fields, without the config's: those stay in the config when it is saved.
+        const journey = parseDocument(text).toJS() as Journey
+        const original = journey.steps
+        await begin({ ...journey, steps: [] }, { file, text, original, rest: [...original] })
+        await runSetup()
+        await replay(1)
+        return `Opened ${inside}. Its first step has run.\n\n${overview()}\n\n${await look(current().browser)}`
+      },
+    },
+    {
+      name: 'go_to_step',
+      description:
+        'In a journey opened with open_journey, move to just before step `step`, replaying the steps before it. Later steps run from where the browser is; earlier ones start a new browser and replay from the start. To add to step N, go to step N + 1: then N is the last step. Use the number after the last step to go to the end.',
+      readOnly: false,
+      input: input({ step: { type: 'integer', minimum: 1 } }, ['step']),
+      run: async ({ step }: { step: number }) => {
+        const { journey, edit } = current()
+        if (!edit) throw new Error('Open a journey with open_journey first')
+        const all = [...journey.steps, ...edit.rest]
+        if (step > all.length + 1) throw new Error(`The journey has ${all.length} steps`)
+        if (step - 1 < journey.steps.length) {
+          // Back: the page can not go back, so start again.
+          const { steps, ...head } = journey
+          await begin({ ...head, steps: [] }, { ...edit, rest: all })
+          await runSetup()
+        }
+        await replay(step - 1 - current().journey.steps.length)
+        return `${overview()}\n\n${await look(current().browser)}`
+      },
+    },
+    {
+      name: 'remove_step',
+      description:
+        'In a journey opened with open_journey, remove the step right after where the browser is, without running it. To change a step: go_to_step to it, remove it, then record it again under the same name.',
+      readOnly: false,
+      input: input({ step: { type: 'integer', minimum: 1 } }, ['step']),
+      run: async ({ step }: { step: number }) => {
+        const { journey, edit } = current()
+        if (!edit) throw new Error('Open a journey with open_journey first')
+        if (step !== journey.steps.length + 1 || !edit.rest.length)
+          throw new Error(`Only the step after the browser, step ${journey.steps.length + 1}, can be removed. Use go_to_step ${step} first`)
+        const removed = edit.rest.shift()!
+        return `Removed "${removed.name}".\n\n${overview()}`
       },
     },
     {
@@ -325,7 +491,8 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
     },
     {
       name: 'save_journey',
-      description: 'Validate the draft and write it to a *.journey.yaml file in the project.',
+      description:
+        'Validate the draft and write it to a *.journey.yaml file in the project. For a journey opened with open_journey, leave out path: it first replays the steps after the browser, and saves to the same file only if they pass.',
       readOnly: false,
       input: input(
         {
@@ -335,9 +502,24 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
           },
           overwrite: { type: 'boolean', default: false },
         },
-        ['path'],
+        [],
       ),
-      run: async ({ path, overwrite = false }: { path: string; overwrite?: boolean }) => {
+      run: async ({ path, overwrite = false }: { path?: string; overwrite?: boolean }) => {
+        const { edit } = current()
+        if (edit && (path === undefined || resolve(config.journeys, path) === edit.file)) {
+          const inside = relative(process.cwd(), edit.file)
+          // A change in the middle can break a later step: those run first, and nothing is saved if one fails.
+          await replay(edit.rest.length)
+          const { browser, baseUrl, scope, connectors, journey } = current()
+          for (const step of journey.teardown ?? []) await runStep({ browser, baseUrl: interpolate(baseUrl, scope), scope, connectors }, step).catch(() => {})
+          const yaml = editedText(edit.text, edit.original, journey.steps)
+          parseJourney(yaml, inside, config)
+          writeFileSync(edit.file, yaml)
+          const name = relative(config.journeys, edit.file).replace(/\.journey\.yaml$/, '')
+          await close()
+          return `Every step passed, and ${inside} is saved. Replay it with: npx dejavu run ${name}\n\n${yaml}`
+        }
+        if (path === undefined) throw new Error('Give path')
         const file = resolve(config.journeys, path)
         const project = relative(config.root, file)
         if (project.startsWith('..') || isAbsolute(project)) throw new Error('The path must be inside the project')
@@ -345,7 +527,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         if (!file.endsWith('.journey.yaml')) throw new Error('The file name must end in .journey.yaml')
         if (existsSync(file) && !overwrite) throw new Error(`${inside} already exists. Set overwrite to replace it`)
         const { steps, ...head } = current().journey
-        const yaml = stringify({ ...head, steps }, { lineWidth: 110 })
+        const yaml = toYaml({ ...head, steps })
         parseJourney(yaml, inside, config)
         mkdirSync(dirname(file), { recursive: true })
         writeFileSync(file, yaml)
