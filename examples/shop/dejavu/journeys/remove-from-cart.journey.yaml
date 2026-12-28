@@ -17,7 +17,7 @@ steps:
     expect:
       ui:
         - text: { testId: cart-count, equals: "1" }
-      state:
+      backend:
         - connector: db
           tool: sql_shop
           args:
@@ -37,7 +37,7 @@ steps:
       ui:
         - visible: { text: Your cart is empty }
         - text: { testId: cart-count, equals: "0" }
-      state:
+      backend:
         - connector: db
           tool: sql_shop
           args:

@@ -70,7 +70,7 @@ Firefox. It must offer Playwright MCP's tools (`browser_navigate`, `browser_clic
 `browser_select_option`, `browser_press_key`, `browser_run_code_unsafe`). Name it `browser` so that it replaces the
 built-in one. `--headed` has no effect on it: its own arguments decide whether the browser shows.
 
-State checks refuse a tool that declares that it changes data. A server may not declare it, so give it read-only
+Backend checks refuse a tool that declares that it changes data. A server may not declare it, so give it read-only
 credentials for a test environment.
 
 ## Test data

@@ -155,7 +155,7 @@ export function semanticProblems(journey: Journey): Problem[] {
   }
 
   const checkStep = (step: Step, path: Problem['path']) => {
-    if (!step.call?.length && !step.do?.length && !step.expect?.ui?.length && !step.expect?.state?.length && !step.capture)
+    if (!step.call?.length && !step.do?.length && !step.expect?.ui?.length && !step.expect?.backend?.length && !step.capture)
       problems.push({ path, message: 'does nothing. Add do, expect or capture' })
     step.call?.forEach((call, index) => {
       checkConnector(call.connector, [...path, 'call', index])
@@ -189,8 +189,8 @@ export function semanticProblems(journey: Journey): Problem[] {
       if (capture.from === 'attribute' && !capture.attribute) problems.push({ path: at, message: 'needs an attribute' })
       captured.add(name)
     }
-    step.expect?.state?.forEach((check, index) => {
-      const at = [...path, 'expect', 'state', index]
+    step.expect?.backend?.forEach((check, index) => {
+      const at = [...path, 'expect', 'backend', index]
       checkConnector(check.connector, at)
       checkReferences({ args: check.args, expect: check.expect }, at)
       for (const [field, matcher] of Object.entries(check.expect))

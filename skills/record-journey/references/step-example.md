@@ -12,7 +12,7 @@ OctoQuery: its tools take the whole query as text.
   expect:
     ui:
       - text: { testId: cart-count, equals: "1" }
-    state:
+    backend:
       - connector: db
         tool: sql_shop
         args:

@@ -655,7 +655,7 @@
               "additionalProperties": {
                 "$ref": "#/definitions/matcher"
               },
-              "description": "Paths in the body, parsed when it is JSON, and what each must hold, as in a state check."
+              "description": "Paths in the body, parsed when it is JSON, and what each must hold, as in a backend check."
             }
           },
           "additionalProperties": false,
@@ -831,7 +831,7 @@
         "tool"
       ]
     },
-    "stateCheck": {
+    "backendCheck": {
       "type": "object",
       "properties": {
         "connector": {
@@ -906,10 +906,10 @@
               },
               "description": "What the page should show."
             },
-            "state": {
+            "backend": {
               "type": "array",
               "items": {
-                "$ref": "#/definitions/stateCheck"
+                "$ref": "#/definitions/backendCheck"
               },
               "description": "What the system behind the page should look like."
             }
@@ -968,10 +968,10 @@
               },
               "description": "What the page should show."
             },
-            "state": {
+            "backend": {
               "type": "array",
               "items": {
-                "$ref": "#/definitions/stateCheck"
+                "$ref": "#/definitions/backendCheck"
               },
               "description": "What the system behind the page should look like."
             }

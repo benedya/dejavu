@@ -1,9 +1,9 @@
 import { describeMatcher } from './match.js'
 import { describeRequest } from './response.js'
-import type { Journey, StateCheck, Step, ToolCall, UiCheck } from './types.js'
+import type { Journey, BackendCheck, Step, ToolCall, UiCheck } from './types.js'
 import { describeAction, describeTarget, describeToolCall } from './ui.js'
 
-export type Kind = 'connect' | 'call' | 'do' | 'ui' | 'capture' | 'state'
+export type Kind = 'connect' | 'call' | 'do' | 'ui' | 'capture' | 'backend'
 export type Status = 'running' | 'passed' | 'failed'
 
 /** Told about every step and every part of it, by the ids that `planJourney` gives them. */
@@ -54,7 +54,7 @@ function describeCheck({ visible, hidden, text, count, url, response, mcp }: UiC
 }
 
 const describeCall = ({ connector, tool }: ToolCall) => `${connector}: ${tool}`
-const describeState = (check: StateCheck) =>
+const describeBackend = (check: BackendCheck) =>
   `${describeCall(check)}, ${Object.entries(check.expect)
     .map(([path, matcher]) => `${path} ${describeMatcher(matcher)}`)
     .join(', ')}`
@@ -68,7 +68,7 @@ function planItems(id: string, step: Step): PlanItem[] {
     ...items('do', step.do, describeAction),
     ...items('ui', step.expect?.ui, describeCheck),
     ...items('capture', Object.keys(step.capture ?? {}), (name) => `remember ${name}`),
-    ...items('state', step.expect?.state, describeState),
+    ...items('backend', step.expect?.backend, describeBackend),
   ]
 }
 

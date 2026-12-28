@@ -182,7 +182,7 @@ A step can then check what the page did, for example that an order was saved:
     capture:
       orderId: { from: url, regex: "/orders/(\\d+)$" }   # read from an address such as /orders/42
     expect:
-      state:
+      backend:
         - connector: db
           tool: sql_main            # OctoQuery's tool for the database named main
           args: { query: "select status from orders where id = '${captured.orderId}'" }
@@ -326,9 +326,9 @@ Exit codes: 0 all passed, 1 a journey failed, 2 the journeys could not run.
 [docs/journeys.md](docs/journeys.md) describes every field of a journey, and [docs/config.md](docs/config.md) every
 field of the config. [checkout.journey.yaml](examples/shop/dejavu/journeys/checkout.journey.yaml) is a complete example.
 
-**Order inside a step:** `do`, then `expect.ui`, then `capture`, then `expect.state`.
+**Order inside a step:** `do`, then `expect.ui`, then `capture`, then `expect.backend`.
 
-**State checks** all have the same shape, whatever the connector:
+**Backend checks** all have the same shape, whatever the connector:
 
 ```yaml
 - connector: db                   # an entry in `connectors`
@@ -371,7 +371,7 @@ A journey that acts on the page needs exactly one page connector. `do`, `expect.
 (5 seconds by default). When a short form is not enough, call one of its tools directly, for example
 `mcp: { connector: browser, tool: browser_hover, args: { target: "getByRole(\"link\", { name: \"Cart\" })" } }`.
 
-State checks refuse a tool that declares that it changes data. OctoQuery runs each query in a read-only transaction.
+Backend checks refuse a tool that declares that it changes data. OctoQuery runs each query in a read-only transaction.
 An external server may not declare this, so still give it read-only credentials, and only for a test environment.
 A `setup` or `teardown` that writes to the database needs an MCP server that allows writes, for example a second
 OctoQuery with `MCP_READ_ONLY=false` and a user that can write, kept to a test environment. The demo's OctoQuery is

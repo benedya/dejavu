@@ -33,7 +33,7 @@ test.each([
 })
 
 test('rejects a connector that is not listed', () => {
-  const check = '  - name: A\n    expect: { state: [{ connector: db, tool: query, expect: { rows.length: 1 } }] }'
+  const check = '  - name: A\n    expect: { backend: [{ connector: db, tool: query, expect: { rows.length: 1 } }] }'
   expect(problems(journey(check)).join()).toMatch('"db" is not listed in connectors')
   expect(problems(journey(check, 'connectors: { browser: { builtin: playwright }, db: { builtin: http, url: "http://x" } }\n'))).toEqual([])
 })
@@ -45,12 +45,12 @@ test('explains a bad connector without noise', () => {
 
 test('tells an older journey the new names', () => {
   const old = journey(
-    '  - name: A\n    expect: { state: [{ source: db, tool: query, expect: { rowCount: 1 } }] }',
+    '  - name: A\n    expect: { backend: [{ source: db, tool: query, expect: { rowCount: 1 } }] }',
     'sources:\n  db: { builtin: http, url: http://x }\n',
   )
   expect(problems(old)).toEqual([
     'x.journey.yaml:4: sources: is now called connectors',
-    'x.journey.yaml:7: steps[0].expect.state[0].source: is now called connector',
+    'x.journey.yaml:7: steps[0].expect.backend[0].source: is now called connector',
   ])
 })
 

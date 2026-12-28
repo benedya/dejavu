@@ -103,7 +103,7 @@ steps:
         - text:
             testId: cart-count
             equals: "2"
-      state:
+      backend:
         - connector: db
           tool: sql_shop
           args:
@@ -193,7 +193,7 @@ steps:
             testId: order-status
             equals: confirmed
           within: 10s
-      state:
+      backend:
         - connector: db
           tool: sql_shop
           args:

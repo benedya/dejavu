@@ -71,7 +71,7 @@ export interface ToolCall {
   args?: Record<string, Json>
 }
 
-export interface StateCheck extends ToolCall {
+export interface BackendCheck extends ToolCall {
   expect: Record<string, Matcher | Scalar>
   within?: string
   capture?: Record<string, string>
@@ -82,7 +82,7 @@ export interface Step {
   description?: string
   call?: ToolCall[]
   do?: Action[]
-  expect?: { ui?: UiCheck[]; state?: StateCheck[] }
+  expect?: { ui?: UiCheck[]; backend?: BackendCheck[] }
   capture?: Record<string, Capture>
 }
 

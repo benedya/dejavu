@@ -9,7 +9,7 @@ import { compare, readPath, type Mismatch } from './match.js'
 import { milliseconds, poll } from './poll.js'
 import { CONNECT, itemId, stepId, type Kind, type Report } from './progress.js'
 import { CALL_TIMEOUT, Connectors, assertTools } from './connectors.js'
-import type { Journey, Json, StateCheck, Step, ToolCall } from './types.js'
+import type { Journey, Json, BackendCheck, Step, ToolCall } from './types.js'
 import { maskDeep, maskError, maskFiles, masker } from './mask.js'
 import { ACTION_TIMEOUT, NAVIGATION_TIMEOUT, UI_CHECK_TIMEOUT, describeAction } from './ui.js'
 
@@ -92,9 +92,9 @@ export function createScope(journey: Pick<Journey, 'vars'>, env: Scope['env'] = 
 }
 
 /** Calls a verifier until it passes or `within` is over. Returns the failure, if any, and the last result. */
-export async function runStateCheck(
+export async function runBackendCheck(
   { scope, connectors }: Pick<Context, 'scope' | 'connectors'>,
-  raw: StateCheck,
+  raw: BackendCheck,
 ): Promise<{ result: unknown; failure?: Failure }> {
   const { connector, tool, expect } = interpolate({ ...raw, args: undefined }, scope)
   // A query written as text, as OctoQuery takes it, has no parameters, so this run's values go into the text itself.
@@ -124,7 +124,7 @@ export async function runStateCheck(
   const { result, mismatches, error } = value
   if (error) return { result, failure: { message: `${connector}.${tool} failed: ${error}`, call, attempts, elapsed } }
   if (mismatches.length)
-    return { result, failure: { message: `State from "${connector}" is not as expected`, call, mismatches, result, attempts, elapsed } }
+    return { result, failure: { message: `Backend "${connector}" is not as expected`, call, mismatches, result, attempts, elapsed } }
 
   const captured: Record<string, Json> = {}
   for (const [name, path] of Object.entries(raw.capture ?? {})) {
@@ -137,7 +137,7 @@ export async function runStateCheck(
   return { result }
 }
 
-/** Order inside a step: calls, actions, page checks, page captures, state checks. */
+/** Order inside a step: calls, actions, page checks, page captures, backend checks. */
 export async function runStep(context: Context, step: Step, id = ''): Promise<void> {
   const { browser: found, baseUrl, scope, connectors, delay = 0, report = () => {}, gate } = context
   const browser = () => {
@@ -202,11 +202,11 @@ export async function runStep(context: Context, step: Step, id = ''): Promise<vo
     }
 
     const stateFailures: Failure[] = []
-    for (const [index, raw] of (step.expect?.state ?? []).entries()) {
-      const failure = await track('state', index, async () => {
+    for (const [index, raw] of (step.expect?.backend ?? []).entries()) {
+      const failure = await track('backend', index, async () => {
         await beat()
         try {
-          return (await runStateCheck(context, raw)).failure
+          return (await runBackendCheck(context, raw)).failure
         } catch (error) {
           return { message: (error as Error).message }
         }
@@ -226,9 +226,9 @@ export function timeBudget(journey: Journey): number {
     const actions = (step.do ?? []).map((action) => (action.goto === undefined ? ACTION_TIMEOUT : NAVIGATION_TIMEOUT))
     const ui = (step.expect?.ui ?? []).map((check) => milliseconds(check.within, UI_CHECK_TIMEOUT))
     const captures = Object.keys(step.capture ?? {}).map(() => 2 * UI_CHECK_TIMEOUT)
-    const state = (step.expect?.state ?? []).map((check) => milliseconds(check.within) + CALL_TIMEOUT)
+    const backend = (step.expect?.backend ?? []).map((check) => milliseconds(check.within) + CALL_TIMEOUT)
     const calls = (step.call ?? []).map(() => CALL_TIMEOUT)
-    return [...actions, ...ui, ...captures, ...state, ...calls].reduce((sum, time) => sum + time, 0)
+    return [...actions, ...ui, ...captures, ...backend, ...calls].reduce((sum, time) => sum + time, 0)
   })
   const connectors = Object.keys(journey.connectors ?? {}).length * 60_000
   return 60_000 + connectors + perStep.reduce((sum, time) => sum + time, 0)

@@ -33,7 +33,7 @@ The conversation is the same everywhere. Only the tools differ, and the ones you
 | Action | Click it yourself, and remember it | `do_ui_step` does it and records it |
 | Page check | Look at the page, and remember it | `add_ui_check` |
 | Value that changes per run | Remember where it is on the page | `capture_value`, before the backend checks |
-| Backend check | `run_check`, and remember it | `run_check_now` to look, `add_state_check` to record |
+| Backend check | `run_check`, and remember it | `run_check_now` to look, `add_backend_check` to record |
 | Undo | Drop it from your notes | `undo_last_step` |
 | Save | Write the YAML for `save_journey`, which replays it | `save_journey`, then replay it yourself |
 
@@ -132,7 +132,7 @@ Offer only journey connectors that are connected, such as the database or the AP
 1. Find the table or endpoint with a look at the connector if you do not know it. Do not ask the person for column names.
 2. Decide how to find only this run's data: an ID that you can read from the page, or data the journey typed in. If there is
    nothing to go by, say so and ask. Never use "the newest row" or a total count of the table.
-3. Run the check, and show the rows that matter. `run_check` takes real values; `add_state_check` takes variables such as
+3. Run the check, and show the rows that matter. `run_check` takes real values; `add_backend_check` takes variables such as
    `${captured.cartId}`.
 4. If the result is not there yet, try again for a few seconds. If it arrives later, the check needs `within`:
    background jobs, queues and status changes usually do.
@@ -174,7 +174,7 @@ Sum up the step, then offer the choices:
    - Leave out `baseUrl` and `connectors`: every journey takes them from `dejavu/config.yaml`. Use paths such as
      `/catalog` in `goto`, and start with one. The replay starts with a clean browser: no cart, no cookies, not signed in.
    - One recorded step is one entry in `steps`: the action in `do`, page checks in `expect.ui`, backend checks in
-     `expect.state`. They always run in that order, with `capture` between the last two.
+     `expect.backend`. They always run in that order, with `capture` between the last two.
    - Never put two actions that change data in one step, such as adding two products. The replay does not pause between them
      as you did, so the second starts before the first is finished. Make it two steps, each with a check that shows that
      its change arrived, such as the cart count. Keep them together only if the person wants to test fast clicking.

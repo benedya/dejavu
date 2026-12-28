@@ -20,11 +20,11 @@ const journey = (): Journey => {
     baseUrl: url,
     connectors: { api: { builtin: 'http', url } },
     steps: [
-      { name: 'Right', expect: { state: [check('done')] } },
-      { name: 'Wrong', expect: { state: [check('done'), check('late')] } },
-      { name: 'Never', expect: { state: [check('done')] } },
+      { name: 'Right', expect: { backend: [check('done')] } },
+      { name: 'Wrong', expect: { backend: [check('done'), check('late')] } },
+      { name: 'Never', expect: { backend: [check('done')] } },
     ],
-    teardown: [{ name: 'Clean up', expect: { state: [check('done')] } }],
+    teardown: [{ name: 'Clean up', expect: { backend: [check('done')] } }],
   }
 }
 
@@ -37,7 +37,7 @@ test('describes everything a step does, in the order it runs', () => {
         name: 'Add',
         capture: { cartId: { from: 'url' } },
         expect: {
-          state: [{ connector: 'db', tool: 'query', expect: { 'rows.length': 1 } }],
+          backend: [{ connector: 'db', tool: 'query', expect: { 'rows.length': 1 } }],
           ui: [{ text: { testId: 'cart-count', equals: '${vars.n}' } }, { count: { testId: 'card', min: 1 } }],
         },
         do: [{ click: { role: 'button', name: 'Add' } }],
@@ -49,7 +49,7 @@ test('describes everything a step does, in the order it runs', () => {
     'steps.0.ui.0 [cart-count] equals "${vars.n}"',
     'steps.0.ui.1 at least 1 of [card]',
     'steps.0.capture.0 remember cartId',
-    'steps.0.state.0 db: query, rows.length equals 1',
+    'steps.0.backend.0 db: query, rows.length equals 1',
   ])
 })
 
@@ -70,12 +70,12 @@ test('reports every item that runs under its planned id, and why one failed', as
     connect: 'passed',
     'connect.connect.0': 'passed',
     'steps.0': 'passed',
-    'steps.0.state.0': 'passed',
+    'steps.0.backend.0': 'passed',
     'steps.1': 'failed',
-    'steps.1.state.0': 'passed',
-    'steps.1.state.1': 'failed',
+    'steps.1.backend.0': 'passed',
+    'steps.1.backend.1': 'failed',
     'teardown.0': 'passed',
-    'teardown.0.state.0': 'passed',
+    'teardown.0.backend.0': 'passed',
   })
   expect(reasons).toEqual([expect.stringContaining('expected: equals "late"')])
 })

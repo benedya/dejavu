@@ -41,7 +41,7 @@ steps:
   - name: The order is stored and confirmed
     description: A background job confirms the order a few seconds after it is placed.
     expect:
-      state:
+      backend:
         - connector: db
           tool: sql_shop
           args:
@@ -68,8 +68,7 @@ steps:
 
 ## A step
 
-Only `name` is required. The parts run in this order: `call`, `do`, `expect.ui`, `capture`, `expect.state`. So a state
-check can use a value captured in the same step.
+Only `name` is required. The parts run in this order: `call`, `do`, `expect.ui`, `capture`, `expect.backend`. So a backend check can use a value captured in the same step.
 
 - **`name`**: the step's line in the terminal, the report and the progress panel.
 - **`description`**: what the step proves, and anything that helps explain a failure. Printed under the step when it
@@ -125,11 +124,11 @@ watching before the step's actions, through Playwright, without changing the pag
 ```
 
 `url` as a path compares the path only, without the query; `{ equals | contains | matches }` works like the `url` check.
-`status` and each path in `body` take the same matchers as a state check. It passes when any matching response fits, and
+`status` and each path in `body` take the same matchers as a backend check. It passes when any matching response fits, and
 a failure shows only the fields it checks. It sees the page's fetch, XHR and page loads in the same tab, not WebSockets
 or requests your server makes to other services.
 
-### expect.state: system checks
+### expect.backend: backend checks
 
 A call to any connector, such as the database or the API, and what its answer must hold:
 

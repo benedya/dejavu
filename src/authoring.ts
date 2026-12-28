@@ -5,7 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { stringify } from 'yaml'
 import { Browser } from './browser.js'
 import { listResponses } from './response.js'
-import { createScope, formatFailure, runStateCheck } from './execute.js'
+import { createScope, formatFailure, runBackendCheck } from './execute.js'
 import { appGuide, guide, instructions } from './guide.js'
 import { maskTools, secretsFor } from './mask.js'
 import { interpolate, type Scope } from './interpolate.js'
@@ -14,7 +14,7 @@ import { definitions } from './schema.js'
 import { defineServer, type ToolDefinition } from './servers/define.js'
 import { Connectors } from './connectors.js'
 import { assertStable } from './stable.js'
-import { isPageConnector, type Action, type Capture, type Journey, type Scalar, type Connector, type StateCheck, type Step, type UiCheck } from './types.js'
+import { isPageConnector, type Action, type Capture, type Journey, type Scalar, type Connector, type BackendCheck, type Step, type UiCheck } from './types.js'
 
 interface Session {
   browser: Browser
@@ -238,7 +238,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         assertStable(capture)
         const { browser, scope } = current()
         const { step, save } = draftStep(about)
-        if (step.expect?.state) throw new Error('This step already has state checks, and those run last. Start a new step')
+        if (step.expect?.backend) throw new Error('This step already has backend checks, and those run last. Start a new step')
         const value = await browser.capture(interpolate(capture, scope))
         ;(step.capture ??= {})[name] = capture
         save()
@@ -262,7 +262,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
     },
     {
       name: 'add_connector',
-      description: 'Connect to an MCP server that state checks can call, and record it. Use ${env.X} for secrets.',
+      description: 'Connect to an MCP server that backend checks can call, and record it. Use ${env.X} for secrets.',
       readOnly: false,
       input: input({ name: { type: 'string' }, connector: part('connector') }, ['name', 'connector']),
       run: async ({ name, connector }: { name: string; connector: Connector }) => {
@@ -288,17 +288,17 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       },
     },
     {
-      name: 'add_state_check',
-      description: 'Run a state check now and, if it passes, record it.',
+      name: 'add_backend_check',
+      description: 'Run a backend check now and, if it passes, record it.',
       readOnly: false,
-      input: input({ ...stepInput, check: part('stateCheck') }, ['step', 'check']),
-      run: async ({ check, ...about }: StepInput & { check: StateCheck }) => {
-        assertValid('stateCheck', check)
+      input: input({ ...stepInput, check: part('backendCheck') }, ['step', 'check']),
+      run: async ({ check, ...about }: StepInput & { check: BackendCheck }) => {
+        assertValid('backendCheck', check)
         const { step, save } = draftStep(about)
         const hint = refuseLiterals({ args: check.args, expect: check.expect })
-        const { result, failure } = await runStateCheck(current(), check)
+        const { result, failure } = await runBackendCheck(current(), check)
         if (failure) throw new Error(`Not recorded. ${formatFailure(failure)}`)
-        ;((step.expect ??= {}).state ??= []).push(check)
+        ;((step.expect ??= {}).backend ??= []).push(check)
         save()
         return `Recorded. The check passes.${hint}\n${JSON.stringify(result, null, 2)}`
       },
@@ -312,7 +312,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         const { journey, scope } = current()
         const step = journey.steps.pop()
         if (!step) throw new Error('There is no step to undo')
-        const captures = [step.capture, ...(step.expect?.state ?? []).map(({ capture }) => capture)]
+        const captures = [step.capture, ...(step.expect?.backend ?? []).map(({ capture }) => capture)]
         for (const name of captures.flatMap((capture) => Object.keys(capture ?? {}))) delete scope.captured[name]
         const url = await current().browser.run('async (page) => page.url()')
         return { removed: step.name, steps: journey.steps.map(({ name }) => name), url }

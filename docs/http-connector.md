@@ -31,7 +31,7 @@ A check that an order was confirmed:
 
 ```yaml
     expect:
-      state:
+      backend:
         - connector: api
           tool: get
           args: { path: "/api/orders/${captured.orderId}", headers: { Authorization: "Bearer ${env.API_TOKEN}" } }

@@ -168,7 +168,7 @@ export class Connectors {
 export function assertTools(journey: Journey, connectors: Connectors): void {
   for (const step of [...(journey.setup ?? []), ...journey.steps, ...(journey.teardown ?? [])]) {
     for (const call of step.call ?? []) connectors.assertUsable(call, 'call')
-    for (const check of step.expect?.state ?? []) connectors.assertUsable(check, 'check')
+    for (const check of step.expect?.backend ?? []) connectors.assertUsable(check, 'check')
     const onPage = [
       ...(step.do ?? []).map(({ mcp }) => mcp),
       ...(step.expect?.ui ?? []).map(({ mcp }) => mcp),

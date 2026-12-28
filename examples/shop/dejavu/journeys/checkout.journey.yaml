@@ -21,7 +21,7 @@ steps:
     expect:
       ui:
         - text: { testId: cart-count, equals: "1" }
-      state:
+      backend:
         - connector: db
           tool: sql_shop
           args:
@@ -51,7 +51,7 @@ steps:
 
   - name: The order is stored with what was in the cart
     expect:
-      state:
+      backend:
         - connector: db
           tool: sql_shop
           args:
@@ -68,7 +68,7 @@ steps:
     description: A paid order is confirmed without anyone stepping in. The order starts as pending. A background job
       confirms it about 2 seconds later.
     expect:
-      state:
+      backend:
         - connector: db
           tool: sql_shop
           args:

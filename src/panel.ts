@@ -190,7 +190,7 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<string, 
     waiting = undefined
   }
   const nextLabel = (kind = '') =>
-    `Run next ${['do', 'call'].includes(kind) ? 'action' : ['ui', 'state'].includes(kind) ? 'check' : 'item'}`
+    `Run next ${['do', 'call'].includes(kind) ? 'action' : ['ui', 'backend'].includes(kind) ? 'check' : 'item'}`
   const tell = () => {
     body.classList.toggle('paused', paused)
     find('#pause').textContent = paused ? 'Play' : 'Pause'
@@ -294,7 +294,7 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<string, 
   }
 }
 
-const KINDS = { connect: 'Connectors', call: 'Backend', do: 'Action', ui: 'Page', capture: 'Page', state: 'Backend' }
+const KINDS = { connect: 'Connectors', call: 'Backend', do: 'Action', ui: 'Page', capture: 'Page', backend: 'Backend' }
 
 
 export interface Panel {

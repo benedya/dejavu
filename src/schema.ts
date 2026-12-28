@@ -73,7 +73,7 @@ const step = (extra: Schema = {}): Schema =>
       do: list('action', 'UI actions, in order.'),
       expect: object({
         ui: list('uiCheck', 'What the page should show.'),
-        state: list('stateCheck', 'What the system behind the page should look like.'),
+        backend: list('backendCheck', 'What the system behind the page should look like.'),
       }),
       capture: {
         ...mapOf(ref('capture'), 'Values to read from the page, for use as ${captured.name} afterwards.'),
@@ -129,7 +129,7 @@ export const definitions: Record<string, Schema> = {
             },
             status: { ...ref('matcher'), description: 'The status code, such as 201, or a matcher such as { lt: 400 }.' },
             body: {
-              ...mapOf(ref('matcher'), 'Paths in the body, parsed when it is JSON, and what each must hold, as in a state check.'),
+              ...mapOf(ref('matcher'), 'Paths in the body, parsed when it is JSON, and what each must hold, as in a backend check.'),
             },
           },
           { required: ['url'] },
@@ -174,7 +174,7 @@ export const definitions: Record<string, Schema> = {
     ],
   },
   toolCall: object(toolCall, { required: ['connector', 'tool'] }),
-  stateCheck: object(
+  backendCheck: object(
     {
       ...toolCall,
       expect: {
