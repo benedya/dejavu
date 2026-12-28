@@ -108,7 +108,20 @@ export const errorLine = (error: Error) => {
 }
 
 /** The browser of a journey run: every action, check and capture is a call to the page connector. */
+/**
+ * How the pointer marks an action: an outline around the element and a ring where it clicks. No caption, because it
+ * would cover the page's top corner, and the progress panel already names the step.
+ */
+const POINTER_STYLE = {
+  title: 'display: none',
+  highlight: 'outline: 3px solid #e5484d; outline-offset: 2px; border-radius: 4px; background: rgba(229, 72, 77, 0.08)',
+  point: 'width: 28px; height: 28px; border: 3px solid #e5484d; border-radius: 50%; background: rgba(229, 72, 77, 0.25)',
+}
+
 export class Browser {
+  /** How long the pointer shows each action, once it is turned on. It needs a page, so it waits for the first one. */
+  #pointer?: { duration: number; shown: boolean }
+
   constructor(
     private readonly connectors: Connectors,
     readonly name: string,
@@ -142,7 +155,10 @@ export class Browser {
   async #act(action: Action, baseUrl: string): Promise<void> {
     const about = (target: Target) => ({ element: describeTarget(target), target: locatorCode(target) })
     if (action.mcp) await this.connectors.call(action.mcp)
-    else if (action.goto !== undefined) await this.call('browser_navigate', { url: new URL(action.goto, baseUrl).href })
+    else if (action.goto !== undefined) {
+      await this.call('browser_navigate', { url: new URL(action.goto, baseUrl).href })
+      await this.#showPointer()
+    }
     else if (action.click) await this.call('browser_click', about(action.click))
     else if (action.fill) await this.call('browser_type', { ...about(action.fill), text: String(action.fill.value) })
     else if (action.select)
@@ -223,9 +239,21 @@ export class Browser {
     await this.call('browser_take_screenshot', { filename: resolve(file), type: 'png' })
   }
 
-  /** Shows a cursor and the target of each action, for someone who watches. */
-  async showActions(delay: number): Promise<void> {
-    await this.call('browser_video_show_actions', { duration: Math.min(delay, 1000), cursor: 'pointer' })
+  /**
+   * Shows a mouse pointer that moves to each action, for someone who watches. Playwright MCP draws it only once a page
+   * is open, so it is turned on after the first navigation.
+   */
+  showActions(delay: number): void {
+    this.#pointer = { duration: Math.min(delay, 1000), shown: false }
+  }
+
+  async #showPointer(): Promise<void> {
+    if (!this.#pointer || this.#pointer.shown) return
+    this.#pointer.shown = true
+    // Only for whoever watches, so never a reason to fail.
+    await this.call('browser_video_show_actions', { duration: this.#pointer.duration, cursor: 'pointer', style: POINTER_STYLE }).catch(
+      () => {},
+    )
   }
 
   async startTrace(): Promise<void> {

@@ -297,7 +297,7 @@ export async function runJourney(
       if (connectors.page) browser = new Browser(connectors, connectors.page)
       // Only for whoever looks at it later, so never a reason to fail.
       if (browser && outputDir) await browser.startTrace().catch(() => {})
-      if (browser && delay) await browser.showActions(delay).catch(() => {})
+      if (browser && delay) browser.showActions(delay)
     })
     const context = { browser, baseUrl: interpolate(journey.baseUrl ?? '', scope), scope, connectors, delay, report, gate }
     report(itemId(CONNECT, 'connect', 0), 'passed')
