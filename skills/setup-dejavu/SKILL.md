@@ -11,8 +11,8 @@ in the Dejavu README, and stop.
 
 ## 1. Look first, change nothing
 
-- Is there a `dejavu/config.yaml` in this folder or a parent? Then Dejavu is set up. If you have the Dejavu tools
-  (`get_started`), say so and stop; otherwise skip to step 5.
+- Is there a `dejavu/config.yaml` in this folder? Then Dejavu is already set up here: skip to step 5, which connects
+  its MCP server.
 - Is Dejavu installed: is `dejavu` in the app's `package.json` and in `node_modules/dejavu`? Then skip step 3. Do not go
   by a `dejavu` command alone: one installed for the whole computer may be another version.
 - **The front end's address.** Never assume one. If you can see the person's browser, for example through a browser
@@ -79,7 +79,8 @@ claude mcp add dejavu -- npx dejavu mcp     # Claude Code, for this folder only
 codex mcp add dejavu -- npx dejavu mcp      # Codex, for every folder: start Codex in the app's folder
 ```
 
-Another AI agent adds MCP servers in its own way, with the same command. A new server shows up only after the AI agent
+If it says that a server named `dejavu` already exists, it is added: go on. Another AI agent adds MCP servers in its own
+way, with the same command. A new server shows up only after the AI agent
 restarts. Tell the person:
 
 > Dejavu is set up. Restart me in this folder so that I can use its tools, and then say "record a journey".
