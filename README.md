@@ -168,9 +168,8 @@ Exit codes: 0 all passed, 1 a journey failed, 2 the journeys could not run.
 
 ## Journey format
 
-[checkout.journey.yaml](examples/shop/dejavu/journeys/checkout.journey.yaml) is a complete example. The
-[JSON Schema](schema/journey.schema.json) describes every field, and
-[another one](schema/config.schema.json) describes the config.
+[docs/journeys.md](docs/journeys.md) describes every field of a journey, and [docs/config.md](docs/config.md) every
+field of the config. [checkout.journey.yaml](examples/shop/dejavu/journeys/checkout.journey.yaml) is a complete example.
 
 **Order inside a step:** `do`, then `expect.ui`, then `capture`, then `expect.state`.
 
@@ -200,8 +199,8 @@ Exit codes: 0 all passed, 1 a journey failed, 2 the journeys could not run.
 
 ## Connectors
 
-A connector is any MCP server, started by command or reached by URL. It is not the same as a connector in Claude: Inside
-Out itself is one of those, when you record from the side panel. Put the ones every journey uses in the config:
+A connector is any MCP server, started by command or reached by URL. It is not the same as a connector in Claude: Dejavu
+itself is one of those, when you record from the side panel. Put the ones every journey uses in the config:
 
 ```yaml
 connectors:
