@@ -1,4 +1,4 @@
-journey: Guest checkout
+name: Guest checkout
 description: A guest can buy something, and the order really exists afterwards.
 
 vars:

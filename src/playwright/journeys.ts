@@ -13,7 +13,7 @@ for (const file of files) {
   const journey = loadJourney(file)
   test.describe(relative(root, file), () => {
     // No browser fixture: the journey's page connector, Playwright MCP, drives the browser.
-    test(journey.journey, async ({}, testInfo) => {
+    test(journey.name, async ({}, testInfo) => {
       // Someone who watches may pause it, or keep the window open as long as they like.
       test.setTimeout(delay ? 0 : timeBudget(journey))
       const panel = headed && delay ? await openPanel(journey) : null

@@ -20,7 +20,7 @@ export interface PlanStep {
   items: PlanItem[]
 }
 export interface Plan {
-  journey: string
+  name: string
   description?: string
   steps: PlanStep[]
 }
@@ -79,7 +79,7 @@ export function planJourney(journey: Journey): Plan {
     })),
   )
   return {
-    journey: journey.journey,
+    name: journey.name,
     ...(journey.description && { description: journey.description }),
     steps: connectors.length ? [connect, ...steps] : steps,
   }

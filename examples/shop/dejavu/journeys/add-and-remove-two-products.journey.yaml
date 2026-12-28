@@ -1,4 +1,4 @@
-journey: Add two products to the cart and remove them
+name: Add two products to the cart and remove them
 description: A visitor can add two products to the cart and remove them again, and the cart stored on the server
   follows every change.
 

@@ -224,7 +224,7 @@ export const journeySchema: Schema = {
   ...object(
     {
       $schema: { type: 'string' },
-      journey: string('Name of the flow.', { minLength: 1 }),
+      name: string('Name of the flow, shown in reports.', { minLength: 1 }),
       description: string('What this journey proves, and any background. Shown in the progress panel and the report.'),
       baseUrl: string('App under test. Default: baseUrl in dejavu/config.yaml.'),
       connectors: mapOf(
@@ -236,7 +236,7 @@ export const journeySchema: Schema = {
       steps: { ...list('step', 'The journey itself.'), minItems: 1 },
       teardown: list('fixtureStep', 'Runs after the steps, also when one failed.'),
     },
-    { required: ['journey', 'steps'] },
+    { required: ['name', 'steps'] },
   ),
   definitions,
 }

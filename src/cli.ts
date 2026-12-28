@@ -183,7 +183,7 @@ program
     if (!options.http) return serve(authoringServer({ headless: options.headless, config: settings }))
     if (!settings.file) fail(`--http needs ${CONFIG_FILE}. Run: npx dejavu init`)
     if (settings.baseUrl === undefined) fail(`--http needs baseUrl in ${CONFIG_FILE}`)
-    const missing = missingEnv({ journey: '', baseUrl: settings.baseUrl, connectors: settings.connectors, steps: [] }, process.env)
+    const missing = missingEnv({ name: '', baseUrl: settings.baseUrl, connectors: settings.connectors, steps: [] }, process.env)
     if (missing.length) fail(`Set these environment variables first: ${missing.join(', ')}`)
     const port = options.port ?? settings.http.port
     const { tokenFile } = settings.http

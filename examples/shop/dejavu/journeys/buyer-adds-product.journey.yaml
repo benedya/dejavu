@@ -1,4 +1,4 @@
-journey: Buyer adds product
+name: Buyer adds product
 description: A signed-in buyer's cart is saved.
 steps:
   - name: Open the catalog as a guest

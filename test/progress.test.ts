@@ -16,7 +16,7 @@ const check = (status: string) => ({ connector: 'api', tool: 'get', args: { path
 const journey = (): Journey => {
   const url = `http://127.0.0.1:${(api.address() as AddressInfo).port}`
   return {
-    journey: 'Plan',
+    name: 'Plan',
     baseUrl: url,
     connectors: { api: { builtin: 'http', url } },
     steps: [
@@ -30,7 +30,7 @@ const journey = (): Journey => {
 
 test('describes everything a step does, in the order it runs', () => {
   const { steps } = planJourney({
-    journey: 'J',
+    name: 'J',
     baseUrl: 'http://localhost',
     steps: [
       {

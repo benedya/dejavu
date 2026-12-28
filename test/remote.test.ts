@@ -9,7 +9,7 @@ import { assertAllowed, loadToken, startRemoteServer } from '../src/remote.js'
 import type { Journey } from '../src/types.js'
 
 // A journey as it arrives over HTTP, before the config fills in the app and the connectors.
-const journey = (steps: string, top = '') => parse(`journey: X\n${top}steps:\n  - name: A\n    ${steps}`) as Journey
+const journey = (steps: string, top = '') => parse(`name: X\n${top}steps:\n  - name: A\n    ${steps}`) as Journey
 
 test('accepts a journey that only has steps', () => {
   expect(() => assertAllowed(journey('do: [{ goto: "/orders/1?a=b" }, { goto: / }]'))).not.toThrow()
@@ -79,7 +79,7 @@ test('cannot change data, leave the folder or choose connectors', async () => {
   const write = await call('run_check', { call: { connector: 'api', tool: 'request', args: { method: 'POST', path: '/' } } })
   expect(write).toMatchObject({ isError: true, content: [{ text: expect.stringContaining('can change data') }] })
 
-  const yaml = 'journey: X\nsteps: [{ name: A, do: [{ goto: / }] }]\n'
+  const yaml = 'name: X\nsteps: [{ name: A, do: [{ goto: / }] }]\n'
   for (const file of ['../x.journey.yaml', 'a/b.journey.yaml', 'x.yaml'])
     expect((await call('save_journey', { file, yaml, overwrite: true })).isError).toBe(true)
   const own = await call('save_journey', { file: 'x.journey.yaml', yaml: `connectors: { x: { mcp: { command: sh } } }\n${yaml}` })

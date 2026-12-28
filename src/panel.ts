@@ -107,7 +107,7 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<string, 
   const { body } = document
   const started = new Map<string, number>()
 
-  find('h1').textContent = plan.journey
+  find('h1').textContent = plan.name
   if (plan.description) find('h1').title = plan.description
   for (const step of plan.steps) {
     const row = make(find('ol'), 'li', 'step pending')

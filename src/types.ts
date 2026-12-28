@@ -85,7 +85,7 @@ export type Connector =
 
 export interface Journey {
   $schema?: string
-  journey: string
+  name: string
   description?: string
   /** Always set once loaded: the journey's own, or the one in dejavu/config.yaml. */
   baseUrl?: string

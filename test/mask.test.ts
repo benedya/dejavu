@@ -60,7 +60,7 @@ describe('what is secret', () => {
 
   it('lets a journey from the side panel use only the names in dejavu/.env', () => {
     expect(() => assertAllowed(journey, ['BUYER_EMAIL', 'BUYER_PASSWORD'])).toThrow('${env.APP_URL} is not allowed here')
-    const signIn = { journey: 'J', steps: [{ ...journey.steps[0]!, do: journey.steps[0]!.do!.slice(1) }] } as Journey
+    const signIn = { name: 'J', steps: [{ ...journey.steps[0]!, do: journey.steps[0]!.do!.slice(1) }] } as Journey
     expect(() => assertAllowed(signIn, ['BUYER_EMAIL', 'BUYER_PASSWORD'])).not.toThrow()
   })
 })

@@ -1,4 +1,4 @@
-journey: Remove from cart
+name: Remove from cart
 description: Removing a product empties the cart on the server too, not only on the page.
 
 steps:

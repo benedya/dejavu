@@ -157,7 +157,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
           await connectors.add('browser', added.browser)
         }
         const journey: Journey = {
-          journey: name,
+          name,
           ...(description && { description }),
           ...(own !== undefined && { baseUrl: own }),
           ...(!page && { connectors: added }),

@@ -11,7 +11,7 @@ const problems = (yaml: string): string[] => {
   }
 }
 const page = 'connectors: { browser: { builtin: playwright } }\n'
-const journey = (steps: string, rest = page) => `journey: X\nbaseUrl: http://x\n${rest}steps:\n${steps}`
+const journey = (steps: string, rest = page) => `name: X\nbaseUrl: http://x\n${rest}steps:\n${steps}`
 
 test('accepts a small journey', () => {
   expect(problems(journey('  - name: Open\n    do: [{ goto: / }]'))).toEqual([])
@@ -75,11 +75,11 @@ test('takes baseUrl and connectors from the config, and lets a journey replace o
     baseUrl: 'http://app',
     connectors: { browser: { builtin: 'playwright' as const }, api: { builtin: 'http' as const, url: 'http://app' } },
   }
-  const yaml = 'journey: X\nconnectors: { api: { builtin: http, url: "http://other" } }\nsteps:\n  - name: A\n    do: [{ goto: / }]\n'
+  const yaml = 'name: X\nconnectors: { api: { builtin: http, url: "http://other" } }\nsteps:\n  - name: A\n    do: [{ goto: / }]\n'
   const journey = parseJourney(yaml, 'x.journey.yaml', defaults)
   expect(journey.baseUrl).toBe('http://app')
   expect(journey.connectors).toEqual({ browser: { builtin: 'playwright' }, api: { builtin: 'http', url: 'http://other' } })
-  expect(() => parseJourney('journey: X\nsteps:\n  - name: A\n    do: [{ goto: / }]\n', 'x.journey.yaml', { connectors: defaults.connectors })).toThrow(
+  expect(() => parseJourney('name: X\nsteps:\n  - name: A\n    do: [{ goto: / }]\n', 'x.journey.yaml', { connectors: defaults.connectors })).toThrow(
     'needs baseUrl, here or in dejavu/config.yaml',
   )
 })

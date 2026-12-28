@@ -35,7 +35,7 @@ export interface StepResult {
 }
 
 export interface JourneyResult {
-  journey: string
+  name: string
   description?: string
   runId: string
   status: 'passed' | 'failed'
@@ -248,7 +248,7 @@ export async function runJourney(
   const connectors = new Connectors({ headed, outputDir: outputDir && join(outputDir, 'playwright-mcp') })
   let browser: Browser | undefined
   const files: NonNullable<JourneyResult['files']> = []
-  const { journey: name, description } = journey
+  const { name, description } = journey
   const steps: StepResult[] = (['setup', 'steps', 'teardown'] as const).flatMap((phase) =>
     (journey[phase] ?? []).map((step) => ({
       phase,
@@ -329,5 +329,5 @@ export async function runJourney(
       for (const file of maskFiles(outputDir, mask)) console.warn(`Could not mask secrets in ${file}`)
   }
   const status = passed ? 'passed' : 'failed'
-  return maskDeep({ journey: name, description, runId: scope.run.id, status, steps, ...(files.length && { files }) }, mask)
+  return maskDeep({ name, description, runId: scope.run.id, status, steps, ...(files.length && { files }) }, mask)
 }

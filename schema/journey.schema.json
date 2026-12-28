@@ -6,9 +6,9 @@
     "$schema": {
       "type": "string"
     },
-    "journey": {
+    "name": {
       "type": "string",
-      "description": "Name of the flow.",
+      "description": "Name of the flow, shown in reports.",
       "minLength": 1
     },
     "description": {
@@ -66,7 +66,7 @@
   },
   "additionalProperties": false,
   "required": [
-    "journey",
+    "name",
     "steps"
   ],
   "definitions": {
