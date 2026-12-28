@@ -15,25 +15,21 @@ in the Dejavu README, and stop.
   its MCP server.
 - Is Dejavu installed: is `dejavu` in the app's `package.json` and in `node_modules/dejavu`? Then skip step 3. Do not go
   by a `dejavu` command alone: one installed for the whole computer may be another version.
-- **The front end's address.** Never assume one. If you can see the person's browser, for example through a browser
-  extension or a browser pane, take the address of the tab where the app is open: its scheme, host, port and the path where
-  the app starts. If no tab shows the app, or you cannot see a browser, ask: "What is the address of your front end?"
-  Then check that it answers.
 - Find the package manager from the lock file: `package-lock.json` npm, `pnpm-lock.yaml` pnpm, `yarn.lock` yarn.
 
 ## 2. Ask once
 
-Tell the person in one message what you will do, and wait for their yes:
+Do not look for the front end's address in the project or the browser. Ask for it, and tell the person in the same
+message what you will do. Wait for their answer:
 
 > To record journeys here I will:
 > 1. install Dejavu and its browser as dev dependencies,
-> 2. create a `dejavu/` folder with the config, pointing at <the front end's address>,
+> 2. create a `dejavu/` folder with the config, pointing at your front end,
 > 3. connect the Dejavu MCP server to me, then you restart me so that I can see its recording tools.
 >
-> Nothing outside `dejavu/`, `package.json` and the lock file changes. Go ahead?
+> Nothing outside `dejavu/`, `package.json` and the lock file changes. What is the address of your front end?
 
-If you took the address from the browser, say so, so that the person can correct it. If it does not answer, say that
-too, and ask whether the app is running.
+Their answer with the address is their yes. If the address does not answer, say so, and ask whether the app is running.
 
 ## 3. Install Dejavu
 
