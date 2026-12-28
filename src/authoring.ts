@@ -165,7 +165,12 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
           ...(vars && { vars }),
           steps: [],
         }
-        session = { browser: new Browser(connectors, page ?? 'browser'), baseUrl, journey, scope, connectors }
+        const browser = new Browser(connectors, page ?? 'browser')
+        // The pointer, as in --watch, so that whoever records sees each click. Only in the visible browser that Dejavu starts itself.
+        const pageConnector = page ? config.connectors[page] : undefined
+        const builtin = !pageConnector || ('builtin' in pageConnector && pageConnector.builtin === 'playwright')
+        if (builtin && !headless) browser.showActions(500)
+        session = { browser, baseUrl, journey, scope, connectors }
         return {
           started: name,
           app: interpolate(baseUrl, scope),
