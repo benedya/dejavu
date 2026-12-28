@@ -37,7 +37,9 @@ The conversation is the same everywhere. Only the tools differ, and the ones you
 | Undo | Drop it from your notes | `undo_last_step` |
 | Save | Write the YAML for `save_journey`, which replays it | `save_journey`, then replay it yourself |
 
-If you have both sets, ask once which browser to use. If you have neither, say that Dejavu is not connected, and stop.
+If you have both sets, ask once which browser to use. If you have neither, Dejavu is not set up or not connected yet:
+use the **setup-dejavu** skill, which installs it, creates its folder and connects the Dejavu MCP server. If you do not
+have that skill, point the person to the manual steps in the Dejavu README, and stop.
 
 ## Start
 

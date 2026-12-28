@@ -129,7 +129,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
           name: { type: 'string' },
           baseUrl: {
             type: 'string',
-            description: `Only when the app is not the one in ${CONFIG_FILE}, for example \${env.APP_URL:-http://localhost:3000}.`,
+            description: `Only when the app is not the one in ${CONFIG_FILE}, for example \${env.APP_URL}.`,
           },
           description: { type: 'string', description: 'What the journey proves, in the person\'s own words.' },
           vars: {

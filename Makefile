@@ -9,6 +9,6 @@ test:
 	npm test
 
 # The package as a file that any app can install: npm i -D ./build/dejavu-0.1.0.tgz
-pack:
+pack: build
 	@mkdir -p build
 	npm pack --pack-destination build

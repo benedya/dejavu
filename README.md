@@ -32,46 +32,202 @@ replays journeys.
 
 ## Add it to your app
 
-You need Node 22 or newer. Until the package is published, build it here and install the file:
+You need Node 22 or newer, and your app running on your computer, for example on `http://localhost:5173`. There are
+two ways to start.
+
+**Let an AI agent set it up.** Install the two Dejavu skills, `setup-dejavu` and `record-journey`, from the app's
+folder:
 
 ```bash
-make pack                                   # in this repo: writes build/dejavu-0.1.0.tgz
-npm i -D /path/to/dejavu-0.1.0.tgz       # in your app
-npx playwright install chromium             # once per computer
-npx dejavu init
+npx skills add benedya/dejavu --skill setup-dejavu record-journey
 ```
 
-`init` makes the `dejavu/` folder and puts everything inside it. Nothing outside the folder changes:
+Then start the agent in that folder and ask: "Set up Dejavu in this project." The `setup-dejavu` skill has it install Dejavu and its
+browser, run `dejavu init`, fill in the config for your app, and connect the Dejavu MCP server, the small program that
+gives the agent its recording tools. It asks before it changes
+the project, and never asks for a password: test users go in `dejavu/.env`, which you fill in yourself. A newly added
+server shows up only after the agent restarts, so it asks you to restart it. Then say "record a journey". Agents other
+than Claude Code that support skills and MCP servers should work the same way.
+
+**Or do it by hand.** The steps below take an app from nothing to a first passing journey.
+
+### 1. Install Dejavu
+
+Dejavu is not on npm yet, so build it from this repository and install the file into your app:
+
+```bash
+git clone git@github.com:benedya/dejavu.git && cd dejavu
+npm install
+make pack                                   # writes build/dejavu-0.1.0.tgz
+```
+
+```bash
+cd /path/to/your-app
+npm i -D /path/to/dejavu/build/dejavu-0.1.0.tgz
+npx playwright install chromium             # the browser, once per computer
+```
+
+The npm package called `dejavu` is a different project, so Dejavu will need another name, such as a scoped one, when it
+is published. Then the first two commands become one `npm i -D`.
+
+### 2. Create the dejavu/ folder
+
+```bash
+npx dejavu init --base-url http://localhost:5173
+```
+
+`init` makes a `dejavu/` folder and changes nothing outside it:
 
 ```
 dejavu/
   config.yaml      the app's address and connectors
   journeys/        the journeys, read by `run`, and where recordings are saved
-  .env             test data, such as users and passwords (git ignores it)
-  report/          reports of the last run (git ignores it)
-  .token           the side panel's token (git ignores it)
-  .gitignore       made by init, for the three above
+  .gitignore       ignores the three below
+  .env             test data, such as users and passwords, when you add it
+  report/          reports of the last run
+  .token           the side panel's token, when you use it
 ```
 
-Then add your connectors. Paths in the config are from the `dejavu/` folder:
+`dejavu/config.yaml` starts with the browser as its only connector, which is all a first journey needs:
 
 ```yaml
-# dejavu/config.yaml
-baseUrl: ${env.APP_URL:-http://localhost:3000}
-journeys: journeys                 # default
-reportDir: report                  # default
+baseUrl: http://localhost:5173
+journeys: journeys
 connectors:
-  browser: { builtin: playwright }
-  db: { mcp: { url: "${env.OCTOQUERY_URL:-http://localhost:3100/mcp}" } }
-  api: { builtin: http, url: "${env.APP_URL:-http://localhost:3000}" }
-http: { port: 3333, tokenFile: .token }   # defaults, for recording from the side panel
+  browser: { builtin: playwright }   # Microsoft's Playwright MCP drives the page
 ```
 
-Every journey gets `baseUrl` and these connectors. A journey can still set its own `baseUrl`, add a connector, or replace
-one by using the same name. Commands find `dejavu/config.yaml` by looking in the current folder and then in each parent,
-the way git finds `.git`. An app that still has `dejavu.config.yaml` in its root gets told what to move where.
+Write `${env.APP_URL:-http://localhost:5173}` instead, if CI or a teammate runs the app somewhere else.
+[docs/config.md](docs/config.md) describes every field.
 
-### Test data and secrets
+### 3. Write a first journey
+
+Save this as `dejavu/journeys/home.journey.yaml`, with a heading and a link that your home page really has:
+
+```yaml
+name: Open the home page
+steps:
+  - name: The home page shows its heading
+    do:
+      - goto: /
+    expect:
+      ui:
+        - visible: { role: heading, name: Welcome }
+  - name: The About link opens the About page
+    do:
+      - click: { role: link, name: About }
+    expect:
+      ui:
+        - url: { contains: /about }
+```
+
+`role` and `name` are what a screen reader announces, so they stay stable when the markup changes.
+[docs/journeys.md](docs/journeys.md) lists every action and check.
+
+### 4. Run it
+
+```bash
+npx dejavu validate             # checks the config and the journeys, without running anything
+npx dejavu run home             # runs dejavu/journeys/home.journey.yaml
+npx dejavu run home --watch     # the same in a visible browser, 2 seconds per action
+npx dejavu run                  # every journey
+```
+
+The terminal shows each step with ✓ or ✗. After a failure it shows what was expected and what was found, and
+`dejavu/report/html/index.html` has a screenshot and a trace that replays every action.
+
+### 5. Install the recording skill
+
+The skill teaches an AI agent how to record a journey with you: what to ask, which checks to add, and how to save the
+file. Install it with the [skills](https://www.skills.sh/) CLI, from the app's folder:
+
+```bash
+npx skills add benedya/dejavu --skill record-journey                # asks which agents to install it for
+npx skills add benedya/dejavu --skill record-journey -a claude-code  # Claude Code only, into .claude/skills
+```
+
+Add `-g` to install it for your user instead of this app, and run `npx skills update` to get a newer version. The skill
+records nothing by itself: the agent also needs the Dejavu MCP server from the next step.
+
+### 6. Record journeys with an AI agent
+
+Instead of writing journeys by hand, describe a flow to an AI agent and record it step by step. The agent clicks
+through your app, adds the checks you ask for, and saves the journey file. Add the Dejavu MCP server to the agent: a
+small program on your computer that gives the agent the recording tools, and that the agent starts by itself. For
+Claude Code, from the app's folder:
+
+```bash
+claude mcp add dejavu -- npx dejavu mcp
+```
+
+Then ask: "Record a journey: open the home page, click About, and check that the About page shows the team." Other
+agents that support MCP servers should work with `npx dejavu mcp` too, but only Claude Code has been tried. See
+[Recording with an agent](#recording-with-an-agent).
+
+### 7. Check the system behind the page
+
+To check the database, an API or anything else, add an MCP server for it as a connector. For a Postgres or MySQL
+database, [OctoQuery](https://github.com/benedya/octoquery) gives a read-only SQL tool:
+
+```yaml
+connectors:
+  browser: { builtin: playwright }
+  db: { mcp: { url: "http://localhost:3100/mcp" } }
+  api: { builtin: http, url: "http://localhost:5173" }   # GET requests to your API
+```
+
+A step can then check what the page did, for example that an order was saved:
+
+```yaml
+    capture:
+      orderId: { from: url, regex: "/orders/(\\d+)$" }   # read from an address such as /orders/42
+    expect:
+      state:
+        - connector: db
+          tool: sql_main            # OctoQuery's tool for the database named main
+          args: { query: "select status from orders where id = '${captured.orderId}'" }
+          expect: { "rows[0].status": confirmed }
+          within: 10s               # keep retrying, for work done in the background
+```
+
+Give such servers read-only access to a test database. The [demo](#try-the-demo) runs OctoQuery next to its database.
+
+### 8. Add test users and secrets
+
+When a journey signs in, put the user in `dejavu/.env`, which git ignores, and use it by name:
+
+```bash
+# dejavu/.env
+APP_USER_EMAIL=tester@example.test
+APP_USER_PASSWORD=a-test-password
+```
+
+```yaml
+      - fill: { label: Email, value: "${env.APP_USER_EMAIL}" }
+      - fill: { label: Password, value: "${env.APP_USER_PASSWORD}" }
+```
+
+Dejavu shows these values as `***` everywhere, and an agent that records sees only the names. See
+[Test data and secrets](#test-data-and-secrets).
+
+### 9. Run it in CI
+
+Start the app, then run every journey. Set the test data as environment variables instead of `dejavu/.env`:
+
+```bash
+npm ci
+npx playwright install --with-deps chromium
+npx dejavu run                  # exit code 0: all passed, 1: a journey failed, 2: could not run
+```
+
+Keep `dejavu/report/` as a build artifact: it has the HTML report, `junit.xml`, and the screenshot and trace of each
+failure.
+
+### 10. Commit
+
+Commit `dejavu/config.yaml`, `dejavu/.gitignore` and `dejavu/journeys/`. Never commit `dejavu/.env`.
+
+## Test data and secrets
 
 Test users, passwords and other test data go in `dejavu/.env`, next to the config, as `NAME=value` lines. Git ignores
 it, and a variable that is set in the environment, as in CI, wins over the file. A journey uses a value as
@@ -138,10 +294,9 @@ dejavu init                  add Dejavu to this app (--base-url, --journeys)
 dejavu run [journeys...]     replay journeys, by default all in the journeys folder
                                 (--watch, --headed, --delay, --workers, --retries, --report-dir, --env-file)
 dejavu validate [journeys...] check journeys without running them
-dejavu mcp                   recording server for an agent such as Claude Code (--headless)
+dejavu mcp                   the Dejavu MCP server, for an AI agent such as Claude Code (--headless)
 dejavu mcp --http            the same over HTTP, for the Claude in Chrome side panel (--port)
 dejavu token                 copy that server's secret token, and make one the first time
-dejavu skill [file]          write the record-journey skill as a zip, to upload in Claude
 dejavu serve <name> <url>    a built-in connector as an MCP server on stdio (http)
 ```
 
@@ -224,7 +379,7 @@ read-only.
 
 ## Recording with an agent
 
-Add the recording server to your agent. For Claude Code, from the app's folder:
+Add the Dejavu MCP server to your agent. For Claude Code, from the app's folder:
 
 ```bash
 claude mcp add dejavu -- npx dejavu mcp
@@ -233,24 +388,11 @@ claude mcp add dejavu -- npx dejavu mcp
 Dejavu opens its own browser through Playwright MCP, with the app and the connectors from the config. Then describe
 the flow: "Open the catalog, a list of products should appear. Add the first one to the cart, and there should be a new
 entry in the database." The agent follows the [record-journey skill](skills/record-journey/SKILL.md),
-which the server also hands out. It only records actions and checks that work, and refuses this run's generated and
+which you installed in step 5, and which the Dejavu MCP server's `get_started` tool also hands out. It only records actions and checks that work, and refuses this run's generated and
 captured values when they are typed as literals. The journey is saved in the journeys folder, without the settings that
 come from the config. Review the file, then commit it.
 
 To try the recording tools by hand, without an agent, run `make inspect` in the demo. It opens the MCP Inspector.
-
-### Install the skill with skills.sh
-
-The skill can also be installed into your agent's own skills folder with the [skills](https://www.skills.sh/) CLI,
-from the app's folder:
-
-```bash
-npx skills add benedya/dejavu --skill record-journey               # asks which agents to install it for
-npx skills add benedya/dejavu --skill record-journey -a claude-code # Claude Code only, into .claude/skills
-```
-
-Add `-g` to install it for your user instead of this app, and run `npx skills update` to get a newer version. The skill
-only guides the agent: it records nothing without the Dejavu MCP server, so add that too, as shown above.
 
 ## Recording from the Claude in Chrome side panel
 
@@ -261,11 +403,10 @@ connectors from the internet, so this needs a tunnel. The demo's Makefile uses [
 npx dejavu mcp --http                    # first terminal: the server, on this computer only (make serve)
 zrok share public http://127.0.0.1:3333     # second terminal: prints the public address (make tunnel)
 npx dejavu token                         # copies the secret token (make token)
-npx dejavu skill                         # writes dejavu/record-journey.zip (make skill)
 ```
 
-Add a custom connector in Claude with the public address plus `/mcp`, and the token as its API key. Upload
-`dejavu/record-journey.zip` in Claude under Skills, so that Claude records one step at a time. It is the same skill as above.
+Add a custom connector in Claude with the public address plus `/mcp`, and the token as its API key. There is no skill
+to install here: the Dejavu MCP server's `get_started` tool gives Claude the same recording instructions as the skill.
 Stop the tunnel when you are done: whoever has the token can read the test database and save journeys in the journeys
 folder.
 

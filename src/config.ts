@@ -78,6 +78,6 @@ export const ENV_NAME = '.env'
 export const ENV_FILE = `${FOLDER}/${ENV_NAME}`
 
 /** What git should ignore in the dejavu folder. */
-export const IGNORED = ['report/', '.token', '.env', 'record-journey.zip']
+export const IGNORED = ['report/', '.token', '.env']
 
 export const readConfigText = (file: string) => readFileSync(file, 'utf8')

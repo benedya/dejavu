@@ -2,7 +2,7 @@
 PORT ?= 3333
 JOURNEY ?=
 
-.PHONY: run-demo stop-demo test watch inspect serve tunnel token skill
+.PHONY: run-demo stop-demo test watch inspect serve tunnel token
 
 # Start the shop with its database and OctoQuery, and wait until it answers on http://localhost:3000.
 run-demo: dejavu/.env
@@ -36,6 +36,3 @@ tunnel:
 
 token:
 	npx dejavu token
-
-skill:
-	npx dejavu skill

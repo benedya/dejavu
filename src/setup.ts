@@ -1,7 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { storedZip } from './browser.js'
 import { CONFIG_FILE, FOLDER, IGNORED } from './config.js'
 
 const PACKAGE = fileURLToPath(new URL('..', import.meta.url))
@@ -50,19 +49,4 @@ export function init(root: string, { baseUrl, journeys }: { baseUrl: string; jou
     done.push(`Git ignores ${missing.map((line) => `${FOLDER}/${line}`).join(', ')}`)
   }
   return done
-}
-
-/** The record-journey skill as a zip, to upload in Claude. */
-export function writeSkill(file: string): void {
-  const base = join(PACKAGE, 'skills')
-  const walk = (folder: string): string[] =>
-    readdirSync(folder).flatMap((name) => {
-      const path = join(folder, name)
-      if (name === '.DS_Store') return []
-      return statSync(path).isDirectory() ? walk(path) : [path]
-    })
-  const entries = walk(join(base, 'record-journey')).map(
-    (path) => [posix(relative(base, path)), readFileSync(path)] as [string, Buffer],
-  )
-  writeFileSync(file, storedZip(entries))
 }

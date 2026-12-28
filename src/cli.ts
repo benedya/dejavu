@@ -8,7 +8,7 @@ import { Argument, Command, InvalidArgumentError } from 'commander'
 import { authoringServer } from './authoring.js'
 import { CONFIG_FILE, ENV_FILE, FOLDER } from './config.js'
 import { InvalidJourney, loadConfig, loadJourney, missingEnv } from './load.js'
-import { init, writeSkill } from './setup.js'
+import { init } from './setup.js'
 import { loadToken, startRemoteServer } from './remote.js'
 import { milliseconds } from './poll.js'
 import { encodeOptions } from './playwright/options.js'
@@ -223,17 +223,6 @@ program
     const token = loadToken(tokenFile)
     const copied = process.platform === 'darwin' && spawnSync('pbcopy', { input: token }).status === 0
     console.log(copied ? 'The token is copied.' : `The token is in ${relative(process.cwd(), tokenFile)}.`)
-  })
-
-program
-  .command('skill')
-  .description('write the record-journey skill as a zip, to upload in Claude under Skills')
-  .argument('[file]', `where to write it. Default: record-journey.zip in ${FOLDER}/`)
-  .action((given?: string) => {
-    const settings = config()
-    const file = given ? resolve(given) : join(settings.file ? settings.root : process.cwd(), 'record-journey.zip')
-    writeSkill(file)
-    console.log(`Wrote ${relative(process.cwd(), file)}. Upload it in Claude under Skills.`)
   })
 
 program
