@@ -35,19 +35,26 @@ replays journeys.
 You need Node 22 or newer, and your app running on your computer, for example on `http://localhost:5173`. There are
 two ways to start.
 
-**Let an AI agent set it up.** Install the two Dejavu skills, `setup-dejavu` and `record-journey`, from the app's
-folder:
+**Let an AI agent set it up.** Install the Dejavu plugin. It holds the two skills, `setup-dejavu` and
+`record-journey`, and the Dejavu MCP server, the small program that gives the agent its recording tools.
 
-```bash
-npx skills add benedya/dejavu --skill setup-dejavu record-journey
-```
+| AI agent | Install |
+| --- | --- |
+| Claude Code | `claude plugin marketplace add benedya/dejavu`, then `claude plugin install dejavu@dejavu` |
+| Claude desktop app | In the plugin directory, **Add marketplace** `benedya/dejavu`, then install **dejavu** |
+| Codex | `codex plugin marketplace add benedya/dejavu`, then install **dejavu** from the plugin directory |
+| Others | The skills only: `npx skills add benedya/dejavu --skill setup-dejavu record-journey`, from the app's folder |
 
-Then start the agent in that folder and ask: "Set up Dejavu in this project." The `setup-dejavu` skill has it install Dejavu and its
-browser, run `dejavu init`, fill in the config for your app, and connect the Dejavu MCP server, the small program that
-gives the agent its recording tools. It asks before it changes
-the project, and never asks for a password: test users go in `dejavu/.env`, which you fill in yourself. A newly added
-server shows up only after the agent restarts, so it asks you to restart it. Then say "record a journey". Agents other
-than Claude Code that support skills and MCP servers should work the same way.
+Then start the agent in the app's folder and ask: "Set up Dejavu in this project." The `setup-dejavu` skill has it
+install Dejavu and its browser, run `dejavu init`, fill in the config for your app, and connect the Dejavu MCP server
+(with the plugin, it is already there). It asks before it changes the project, and never asks for a password: test users
+go in `dejavu/.env`, which you fill in yourself. The MCP server starts only once Dejavu is installed and the agent
+restarts, so it asks you to restart it. Then say "record a journey".
+
+The plugin's MCP server runs the Dejavu installed in the project the agent works in, and never downloads one. In a
+project without Dejavu it does not start, and says why. The plugin has been tried with Claude Code; Codex and other
+agents that read [Agent Plugins](https://agent-plugins.org/) should work the same way. Run `claude plugin update
+dejavu@dejavu` to get a newer version.
 
 **Or do it by hand.** The steps below take an app from nothing to a first passing journey.
 
@@ -414,6 +421,14 @@ folder.
 The server takes the app and the connectors from the config. A journey that arrives over HTTP leaves them out, cannot have
 `setup` or `teardown`, and cannot call the page connector's tools directly, because those can run any code in the browser.
 Its replay still goes through Playwright MCP. Delete the token file and restart to get a new token.
+
+## The plugin
+
+The repository is also the plugin. Claude Code reads `.claude-plugin/plugin.json` and `.mcp.json`, and its marketplace
+`.claude-plugin/marketplace.json`. Codex and other agents read `plugin.json` and `mcp.json`, and Codex its marketplace
+`.agents/plugins/marketplace.json`. All share `skills/`. Both MCP files start `plugin/mcp.mjs`, which finds the project
+and runs its own `dejavu mcp`. Keep each pair in sync, and bump `version` in both manifests on every release. Check it
+with `claude plugin validate .`.
 
 ## Development
 

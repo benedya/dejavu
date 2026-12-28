@@ -68,7 +68,10 @@ only means that there are no journeys yet.
 
 ## 5. Connect the Dejavu MCP server
 
-Add `npx dejavu mcp` as an MCP server of the AI agent you are, run from the app's folder:
+If you came with the **Dejavu plugin**, it already provides the Dejavu MCP server (listed as `plugin:dejavu:dejavu` in
+Claude Code). It could not start before Dejavu was installed, so skip the command below and only ask for the restart.
+
+Otherwise, add `npx dejavu mcp` as an MCP server of the AI agent you are, run from the app's folder:
 
 ```bash
 claude mcp add dejavu -- npx dejavu mcp     # Claude Code, for this folder only
