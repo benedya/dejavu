@@ -23,8 +23,8 @@ steps:
       ui:
         - text: { testId: cart-count, equals: "2" }
       backend:
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: >-
               select p.name, i.quantity from cart_items i
@@ -62,8 +62,8 @@ steps:
         - visible: { text: "1 × Canvas tote" }
         - text: { testId: cart-count, equals: "1" }
       backend:
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: >-
               select p.name, i.quantity from cart_items i
@@ -85,8 +85,8 @@ steps:
         - count: { testId: cart-item, equals: 0 }
         - text: { testId: cart-count, equals: "0" }
       backend:
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: select product_id from cart_items where cart_id = '${captured.cartId}'
           expect:

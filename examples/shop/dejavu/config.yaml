@@ -4,5 +4,6 @@ baseUrl: ${env.APP_URL:-http://localhost:3000}
 journeys: journeys
 connectors:
   browser: { builtin: playwright }   # Microsoft's Playwright MCP drives the page
-  db: { mcp: { url: "${env.OCTOQUERY_URL:-http://localhost:3100/mcp}" } }   # OctoQuery, read-only. make run-demo starts it.
+  db_read: { mcp: { url: "${env.OCTOQUERY_READ_URL:-http://localhost:3100/mcp}" } }   # OctoQuery, read-only, for checks. make run-demo starts both.
+  db_write: { mcp: { url: "${env.OCTOQUERY_WRITE_URL:-http://localhost:3101/mcp}" } }   # OctoQuery that can change every table, for setup and teardown only.
   api: { builtin: http, url: "${env.APP_URL:-http://localhost:3000}" }

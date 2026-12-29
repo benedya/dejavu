@@ -36,10 +36,33 @@ services:
       retries: 30
 
   # The journeys check the database through this MCP server. It is read-only and has no sign-in, so it is only on localhost.
-  octoquery:
+  octoquery-read:
     build: ./octoquery
+    environment:
+      MCP_READ_ONLY: "true"
     ports:
-      - "127.0.0.1:${OCTOQUERY_PORT:-3100}:3100"
+      - "127.0.0.1:${OCTOQUERY_READ_PORT:-3100}:3100"
+    volumes:
+      - ./octoquery/mcp-sql-tools.read.json:/octoquery/mcp-sql-tools.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "3100"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # A second OctoQuery that can write, for setup and teardown only: Dejavu refuses it in checks. Its database user can
+  # read and change every table. It has no sign-in either, so it is only on localhost.
+  octoquery-write:
+    build: ./octoquery
+    environment:
+      MCP_READ_ONLY: "false"
+    ports:
+      - "127.0.0.1:${OCTOQUERY_WRITE_PORT:-3101}:3100"
+    volumes:
+      - ./octoquery/mcp-sql-tools.write.json:/octoquery/mcp-sql-tools.json:ro
     depends_on:
       db:
         condition: service_healthy

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "sql_shop_write",
+    "type": "postgres",
+    "label": "demo shop, write",
+    "description": "The demo shop's database, through a user that can read and change every table. For setup and teardown only.",
+    "host": "db",
+    "port": 5432,
+    "database": "shop",
+    "user": "dejavu_write",
+    "password": "dejavu_write",
+    "enableTLS": false
+  }
+]

@@ -22,8 +22,8 @@ steps:
       ui:
         - text: { testId: cart-count, equals: "1" }
       backend:
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: select quantity from cart_items where cart_id = '${captured.cartId}'
           expect:
@@ -52,8 +52,8 @@ steps:
   - name: The order is stored with what was in the cart
     expect:
       backend:
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: >-
               select o.customer_email, o.total_cents, i.quantity, i.price_cents
@@ -69,8 +69,8 @@ steps:
       confirms it about 2 seconds later.
     expect:
       backend:
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: select status from orders where id = '${captured.orderId}'
           expect:

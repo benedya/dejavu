@@ -66,6 +66,11 @@ insert into users (email, name, password_hash) values
   ('alan@shop.test', 'Alan Turing', crypt('alan-demo-password', gen_salt('bf')));
 
 -- Journeys verify state with this role, so a check can never change data. It cannot read password hashes or sessions.
-create role dejavu_ro login password 'dejavu_ro';
-grant select on products, carts, cart_items, orders, order_items to dejavu_ro;
-grant select (id, email, name) on users to dejavu_ro;
+create role dejavu_read login password 'dejavu_read';
+grant select on products, carts, cart_items, orders, order_items to dejavu_read;
+grant select (id, email, name) on users to dejavu_read;
+
+-- Setup and teardown prepare test data with this role. It can read and change every table, but not the schema.
+create role dejavu_write login password 'dejavu_write';
+grant all on all tables in schema public to dejavu_write;
+grant all on all sequences in schema public to dejavu_write;

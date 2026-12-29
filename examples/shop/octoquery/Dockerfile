@@ -12,7 +12,7 @@ WORKDIR /octoquery
 COPY --from=build /octoquery/package.json ./
 COPY --from=build /octoquery/node_modules ./node_modules
 COPY --from=build /octoquery/dist ./dist
-COPY mcp-sql-tools.json ./
+# docker-compose.yaml mounts mcp-sql-tools.json and sets MCP_READ_ONLY: one service reads, the other writes.
 ENV NODE_ENV=production PORT=3100 MCP_AUTH_ENABLED=false MCP_READ_ONLY=true
 USER node
 EXPOSE 3100

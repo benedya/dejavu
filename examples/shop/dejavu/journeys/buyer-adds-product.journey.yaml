@@ -104,8 +104,8 @@ steps:
             testId: cart-count
             equals: "2"
       backend:
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: select u.email, p.name, i.quantity from carts c join users u on u.id = c.user_id join cart_items i on
               i.cart_id = c.id join products p on p.id = i.product_id where c.id = '${captured.cartId}' order
@@ -194,8 +194,8 @@ steps:
             equals: confirmed
           within: 10s
       backend:
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: select u.email, o.status, o.total_cents from orders o join users u on u.id = o.user_id where o.id =
               '${captured.orderId}'
@@ -205,8 +205,8 @@ steps:
             rows[0].status: confirmed
             rows[0].total_cents: 3600
           within: 10s
-        - connector: db
-          tool: sql_shop
+        - connector: db_read
+          tool: sql_shop_read
           args:
             query: select product_id from cart_items where cart_id = '${captured.cartId}'
           expect:

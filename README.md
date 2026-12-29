@@ -271,11 +271,13 @@ make test
 
 The shop is at <http://localhost:3000>. `make run-demo` also starts [OctoQuery](https://github.com/benedya/octoquery) at
 <http://localhost:3100/mcp>, built from a pinned commit, with the shop's read-only database user. The journeys check the
-database through it. Set `APP_PORT`, `DB_PORT` or `OCTOQUERY_PORT` if a port is taken, and then `APP_URL` or
-`OCTOQUERY_URL` for the journeys. `make stop-demo` stops everything. `make test JOURNEY=checkout`
+database through it. A second OctoQuery at <http://localhost:3101/mcp> can write, for `setup`. Set `APP_PORT`,
+`DB_PORT`, `OCTOQUERY_READ_PORT` or `OCTOQUERY_WRITE_PORT` if a port is taken, and then `APP_URL`, `OCTOQUERY_READ_URL` or
+`OCTOQUERY_WRITE_URL` for the journeys. A shop database from before `db_read` and `db_write` lacks their users: `docker compose down -v`
+in `examples/shop` deletes that database, and `make run-demo` creates a new one. `make stop-demo` stops everything. `make test JOURNEY=checkout`
 runs one journey, and `make watch` runs them in a visible browser with the progress panel.
 
-To see a backend failure that the page does not show, run `docker compose stop octoquery` and then the journeys again.
+To see a backend failure that the page does not show, run `docker compose stop octoquery-read` and then the journeys again.
 
 The shop has three demo users. A guest can shop and check out, and a signed-in user's cart and orders are stored under
 their account.
@@ -382,8 +384,8 @@ A journey that acts on the page needs exactly one page connector. `do`, `expect.
 Backend checks refuse a tool that declares that it changes data. OctoQuery runs each query in a read-only transaction.
 An external server may not declare this, so still give it read-only credentials, and only for a test environment.
 A `setup` or `teardown` that writes to the database needs an MCP server that allows writes, for example a second
-OctoQuery with `MCP_READ_ONLY=false` and a user that can write, kept to a test environment. The demo's OctoQuery is
-read-only.
+OctoQuery with `MCP_READ_ONLY=false` and a user that can write, kept to a test environment. The demo has both: `db_read` is
+read-only, and `db_write` can change every table.
 
 ## Recording with an agent
 
