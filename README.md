@@ -274,7 +274,7 @@ The shop is at <http://localhost:3000>. `make run-demo` also starts [OctoQuery](
 database through it. A second OctoQuery at <http://localhost:3101/mcp> can write, for `setup`. Set `APP_PORT`,
 `DB_PORT`, `OCTOQUERY_READ_PORT` or `OCTOQUERY_WRITE_PORT` if a port is taken, and then `APP_URL`, `OCTOQUERY_READ_URL` or
 `OCTOQUERY_WRITE_URL` for the journeys. A shop database from before `db_read` and `db_write` lacks their users: `docker compose down -v`
-in `examples/shop` deletes that database, and `make run-demo` creates a new one. `make stop-demo` stops everything. `make test JOURNEY=checkout`
+in `examples/shop` deletes that database, and `make run-demo` creates a new one. `make stop-demo` stops everything. `make test JOURNEY=guest-checkout`
 runs one journey, and `make watch` runs them in a visible browser with the progress panel.
 
 To see a backend failure that the page does not show, run `docker compose stop octoquery-read` and then the journeys again.
@@ -334,7 +334,7 @@ Exit codes: 0 all passed, 1 a journey failed, 2 the journeys could not run.
 ## Journey format
 
 [docs/journeys.md](docs/journeys.md) describes every field of a journey, and [docs/config.md](docs/config.md) every
-field of the config. [checkout.journey.yaml](examples/shop/dejavu/journeys/checkout.journey.yaml) is a complete example.
+field of the config. [signed-in-checkout.journey.yaml](examples/shop/dejavu/journeys/signed-in-checkout.journey.yaml) is a complete example.
 
 **Order inside a step:** `do`, then `expect.ui`, then `capture`, then `expect.backend`.
 

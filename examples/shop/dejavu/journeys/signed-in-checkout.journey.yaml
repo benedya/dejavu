@@ -1,5 +1,5 @@
-name: Buyer checkout
-description: A logged-in user can do the checkout.
+name: Signed-in checkout
+description: A signed-in user can do the checkout.
 setup:
   - name: Empty the buyer's cart
     description: The buyer's cart is kept between visits, so a run that failed before the order may have left products in it.
