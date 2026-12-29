@@ -13,6 +13,8 @@ export interface PlanItem {
   id: string
   kind: Kind
   text: string
+  /** The fields that a check compares, each with its rule, such as `status` and `equals 200`. */
+  fields?: [path: string, rule: string][]
 }
 export interface PlanStep {
   id: string
@@ -32,14 +34,7 @@ export const itemId = (step: string, kind: Kind, index: number) => `${step}.${ki
 
 function describeCheck({ visible, hidden, text, count, url, response, mcp }: UiCheck): string {
   if (mcp) return describeToolCall(mcp)
-  if (response) {
-    const { status, body = {} } = response
-    const parts = [
-      status !== undefined && `status ${describeMatcher(status)}`,
-      ...Object.entries(body).map(([path, matcher]) => `body.${path} ${describeMatcher(matcher)}`),
-    ].filter(Boolean)
-    return `response to ${describeRequest(response)}${parts.length ? `, ${parts.join(', ')}` : ''}`
-  }
+  if (response) return `response to ${describeRequest(response)}`
   if (visible) return `${describeTarget(visible)} is visible`
   if (hidden) return `${describeTarget(hidden)} is hidden`
   if (text) return `${describeTarget(text)} ${describeMatcher({ equals: text.equals, contains: text.contains, matches: text.matches })}`
@@ -53,22 +48,36 @@ function describeCheck({ visible, hidden, text, count, url, response, mcp }: UiC
   return `${amount.join(' and ')} of ${describeTarget(count!)}`
 }
 
-const describeCall = ({ connector, tool }: ToolCall) => `${connector}: ${tool}`
-const describeBackend = (check: BackendCheck) =>
-  `${describeCall(check)}, ${Object.entries(check.expect)
-    .map(([path, matcher]) => `${path} ${describeMatcher(matcher)}`)
-    .join(', ')}`
+/** Names the path too when the tool takes one, such as `api: get /api/products`. */
+const describeCall = ({ connector, tool, args }: ToolCall) =>
+  `${connector}: ${tool}${typeof args?.path === 'string' ? ` ${args.path}` : ''}`
+
+const listFields = (expect: BackendCheck['expect'], prefix = '') =>
+  Object.entries(expect).map(([path, matcher]): [string, string] => [prefix + path, describeMatcher(matcher)])
+const responseFields = ({ response }: UiCheck) =>
+  response && [
+    ...(response.status === undefined ? [] : listFields({ status: response.status })),
+    ...listFields(response.body ?? {}, 'body.'),
+  ]
 
 /** In the order in which `runStep` goes through them. Variables stay as written, so no secret is shown. */
 function planItems(id: string, step: Step): PlanItem[] {
-  const items = <T>(kind: Kind, list: T[] | undefined, describe: (item: T) => string): PlanItem[] =>
-    (list ?? []).map((item, index) => ({ id: itemId(id, kind, index), kind, text: describe(item) }))
+  const items = <T>(
+    kind: Kind,
+    list: T[] | undefined,
+    describe: (item: T) => string,
+    fieldsOf?: (item: T) => PlanItem['fields'],
+  ): PlanItem[] =>
+    (list ?? []).map((item, index) => {
+      const fields = fieldsOf?.(item)
+      return { id: itemId(id, kind, index), kind, text: describe(item), ...(fields?.length && { fields }) }
+    })
   return [
     ...items('call', step.call, describeCall),
     ...items('do', step.do, describeAction),
-    ...items('ui', step.expect?.ui, describeCheck),
+    ...items('ui', step.expect?.ui, describeCheck, responseFields),
     ...items('capture', Object.keys(step.capture ?? {}), (name) => name),
-    ...items('backend', step.expect?.backend, describeBackend),
+    ...items('backend', step.expect?.backend, describeCall, ({ expect }) => listFields(expect)),
   ]
 }
 

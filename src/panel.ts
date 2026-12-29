@@ -57,7 +57,10 @@ const HTML = `<!doctype html>
   .step ul { padding: 0 16px 10px 32px }
   .step > button[aria-expanded=false] + ul { display: none }
   .item { display: grid; grid-template-columns: 18px 96px 1fr; gap: 8px; padding: 3px 0 }
-  .item > span { overflow-wrap: anywhere }
+  .item > span, .item > div { min-width: 0; overflow-wrap: anywhere }
+  .fields { display: grid; grid-column: 2 / -1; grid-template-columns: fit-content(50%) 1fr; margin-bottom: 4px; font-size: 13px }
+  .fields > * { min-width: 0; padding: 2px 12px 2px 0; border-top: 1px solid var(--line) }
+  .fields > :nth-child(even) { font-weight: 600 }
   .kind { white-space: nowrap; color: var(--quiet); font-size: 12px; line-height: 21px }
   .pending, .skipped { color: var(--quiet) }
   .item.running { font-weight: 600 }
@@ -124,7 +127,11 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
       line.dataset.kind = item.kind
       make(line, 'span', 'icon')
       make(line, 'span', 'kind', kinds[item.kind].label).title = kinds[item.kind].hint
-      make(line, 'span', '', item.text)
+      make(line, 'span', 'what', item.text)
+      if (item.fields) {
+        const fields = make(line, 'div', 'fields')
+        for (const part of item.fields.flat()) make(fields, 'span', '', part)
+      }
     }
   }
 
@@ -200,7 +207,7 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
     next.disabled = !waiting
     if (waiting) {
       next.textContent = nextLabel(waiting.item?.dataset.kind)
-      next.title = `Runs only this, then pauses again: ${waiting.item?.lastElementChild?.textContent ?? ''}`
+      next.title = `Runs only this, then pauses again: ${waiting.item?.querySelector('.what')?.textContent ?? ''}`
     }
     setState(!paused ? 'Running' : waiting ? 'Paused. You can look around in the browser.' : 'Pausing after this…')
   }

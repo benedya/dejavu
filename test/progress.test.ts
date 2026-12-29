@@ -49,7 +49,28 @@ test('describes everything a step does, in the order it runs', () => {
     'steps.0.ui.0 [cart-count] equals "${vars.n}"',
     'steps.0.ui.1 at least 1 of [card]',
     'steps.0.capture.0 cartId',
-    'steps.0.backend.0 db: query, rows.length equals 1',
+    'steps.0.backend.0 db: query',
+  ])
+  expect(steps[0]!.items.at(-1)!.fields).toEqual([['rows.length', 'equals 1']])
+})
+
+test('lists each field that a response or an API check compares', () => {
+  const { steps } = planJourney({
+    name: 'J',
+    baseUrl: 'http://localhost',
+    steps: [
+      {
+        name: 'Pay',
+        expect: {
+          ui: [{ response: { method: 'POST', url: '/api/checkout', status: 201, body: { orderId: { gt: 0 } } } }],
+          backend: [{ connector: 'api', tool: 'get', args: { path: '/api/products' }, expect: { status: 200 } }],
+        },
+      },
+    ],
+  })
+  expect(steps[0]!.items.map(({ text, fields }) => ({ text, fields }))).toEqual([
+    { text: 'response to POST /api/checkout', fields: [['status', 'equals 201'], ['body.orderId', 'gt 0']] },
+    { text: 'api: get /api/products', fields: [['status', 'equals 200']] },
   ])
 })
 
