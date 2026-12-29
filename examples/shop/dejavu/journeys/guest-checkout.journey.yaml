@@ -1,0 +1,104 @@
+name: guest-checkout
+description: A guest can place an order without signing in.
+vars: { email: "guest+${run.id}@test.local" }
+steps:
+  - name: Open the catalog
+    description: A guest can see the catalog without signing in.
+    do:
+      - goto: /catalog
+    expect:
+      ui:
+        - visible: { role: heading, name: Catalog, exact: true }
+        - text: { testId: cart-count, equals: "0" }
+        - count: { testId: product-card, min: 2 }
+  - name: Add the first product to the cart
+    description: A guest can add a product to the cart. Picks the first product in the catalog by position,
+      whatever it is.
+    do:
+      - click:
+          testId: product-card
+          nth: 0
+          within: { role: button, name: Add to cart }
+    expect:
+      ui:
+        - text: { testId: cart-count, equals: "1" }
+  - name: Add the second product to the cart
+    description: A guest can add a different product to the same cart. Picks the second product in the catalog by
+      position, whatever it is.
+    do:
+      - click:
+          testId: product-card
+          nth: 1
+          within: { role: button, name: Add to cart }
+    expect:
+      ui:
+        - text: { testId: cart-count, equals: "2" }
+      backend:
+        - connector: db_read
+          tool: sql_shop_read
+          args:
+            query: select product_id, sum(quantity) as quantity from cart_items where cart_id = '${captured.cartId}' group
+              by product_id order by product_id
+          expect: { rows.length: 2, "rows[0].quantity": 1, "rows[1].quantity": 1 }
+          within: 5s
+    capture:
+      cartId:
+        from: attribute
+        target: { testId: cart-count }
+        attribute: data-cart-id
+  - name: Open the cart
+    description: A guest can open the cart with the added products without signing in.
+    do:
+      - click: { role: link, name: Cart }
+  - name: Remove the first item from the cart
+    description: A guest can remove one item, and it is removed on the server too. Picks the first item in the
+      cart by position, whatever it is.
+    do:
+      - click:
+          testId: cart-item
+          nth: 0
+          within: { role: button, name: Remove }
+    expect:
+      ui:
+        - count: { testId: cart-item, equals: 1 }
+      backend:
+        - connector: db_read
+          tool: sql_shop_read
+          args:
+            query: select product_id, quantity from cart_items where cart_id = '${captured.cartId}'
+          expect: { rows.length: 1, "rows[0].quantity": 1 }
+          within: 5s
+  - name: Click Checkout
+    description: A guest can go to checkout from the cart without signing in.
+    do:
+      - click: { role: button, name: Checkout }
+    expect:
+      ui:
+        - visible: { role: heading, name: Checkout, exact: true }
+        - visible: { role: textbox, name: Email }
+        - visible: { role: link, name: Sign in }
+  - name: Place the order
+    description: A guest can place an order with only an email and a card, without signing in. Uses the demo card
+      shown on the page.
+    do:
+      - fill: { role: textbox, name: Email, value: "${vars.email}" }
+      - fill: { role: textbox, name: Card number, value: 4242 4242 4242 4242 }
+      - click: { role: button, name: Place order }
+    expect:
+      ui:
+        - visible: { role: heading, name: Thank you }
+        - text: { testId: cart-count, equals: "0" }
+        - text: { testId: order-status, equals: confirmed }
+          within: 10s
+      backend:
+        - connector: db_read
+          tool: sql_shop_read
+          args:
+            query: select o.status, o.user_id, (select count(*) from order_items i where i.order_id = o.id) as item_count
+              from orders o where o.customer_email = '${vars.email}'
+          expect:
+            rows.length: 1
+            rows[0].status: confirmed
+            rows[0].user_id: { absent: true }
+            rows[0].item_count: 1
+          within: 10s
