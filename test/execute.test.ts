@@ -2,11 +2,11 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { createScope, runBackendCheck } from '../src/execute.js'
 import { Connectors } from '../src/connectors.js'
+import { createScope, runBackendCheck } from '../src/execute.js'
 
 let calls = 0
-const api = createServer((request, response) => {
+const api = createServer((_request, response) => {
   calls++
   response.setHeader('content-type', 'application/json')
   response.end(JSON.stringify({ status: calls >= 3 ? 'done' : 'pending', id: 41 }))
@@ -29,14 +29,19 @@ test('checks once without within, and retries with it', async () => {
   const once = await runBackendCheck({ scope, connectors }, check)
   expect(once.failure).toMatchObject({ attempts: 1, mismatches: [{ path: 'body.status', actual: 'pending' }] })
 
-  const retried = await runBackendCheck({ scope, connectors }, { ...check, within: '5s', capture: { jobId: 'body.id' } })
+  const retried = await runBackendCheck(
+    { scope, connectors },
+    { ...check, within: '5s', capture: { jobId: 'body.id' } },
+  )
   expect(retried.failure).toBeUndefined()
   expect(scope.captured.jobId).toBe(41)
 })
 
 test('refuses a tool that can change data, and one that does not exist', async () => {
   await expect(runBackendCheck({ scope, connectors }, { ...check, tool: 'request' })).rejects.toThrow('can change data')
-  await expect(runBackendCheck({ scope, connectors }, { ...check, tool: 'nope' })).rejects.toThrow('It has: get, request')
+  await expect(runBackendCheck({ scope, connectors }, { ...check, tool: 'nope' })).rejects.toThrow(
+    'It has: get, request',
+  )
 })
 
 test('talks to an external MCP server over stdio', async () => {

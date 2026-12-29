@@ -3,14 +3,14 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { chromium } from '@playwright/test'
-import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
+import { chromium } from '@playwright/test'
 import { builtins } from './servers/index.js'
-import { isPageConnector, type Journey, type Connector, type ToolCall } from './types.js'
+import { type Connector, isPageConnector, type Journey, type ToolCall } from './types.js'
 
 export const CALL_TIMEOUT = 15_000
 const CONNECT_TIMEOUT = 60_000 // npx may have to download a server first.
@@ -31,7 +31,10 @@ const PLAYWRIGHT_MCP = join(dirname(createRequire(import.meta.url).resolve('@pla
  * Microsoft's Playwright MCP server, set up for tests: a fresh profile for every run, and no page snapshot or settle time
  * after each action, because checks wait for what they expect anyway. It uses the Chromium that Playwright installed.
  */
-function playwrightArgs({ headed = false, outputDir = mkdtempSync(join(tmpdir(), 'dejavu-')) }: ConnectorOptions): string[] {
+function playwrightArgs({
+  headed = false,
+  outputDir = mkdtempSync(join(tmpdir(), 'dejavu-')),
+}: ConnectorOptions): string[] {
   mkdirSync(outputDir, { recursive: true })
   const args = [
     PLAYWRIGHT_MCP,
@@ -45,7 +48,9 @@ function playwrightArgs({ headed = false, outputDir = mkdtempSync(join(tmpdir(),
     `--executable-path=${chromium.executablePath()}`,
     `--output-dir=${outputDir}`,
   ]
-  if (!headed) return [...args, '--headless']
+  if (!headed) {
+    return [...args, '--headless']
+  }
   const config = join(outputDir, 'playwright-mcp.json')
   const position = [`--window-position=${PANEL_WIDTH + 10},0`]
   writeFileSync(config, JSON.stringify({ browser: { launchOptions: { args: position } } }))
@@ -53,22 +58,24 @@ function playwrightArgs({ headed = false, outputDir = mkdtempSync(join(tmpdir(),
 }
 
 async function transportFor(connector: Connector, options: ConnectorOptions): Promise<Transport> {
-  if ('builtin' in connector && connector.builtin === 'playwright')
+  if ('builtin' in connector && connector.builtin === 'playwright') {
     return new StdioClientTransport({
       command: process.execPath,
       args: playwrightArgs(options),
       env: getDefaultEnvironment(),
       stderr: 'pipe',
     })
+  }
   if ('builtin' in connector) {
     const [client, server] = InMemoryTransport.createLinkedPair()
     await builtins[connector.builtin](connector.url).connect(server)
     return client
   }
-  if ('url' in connector.mcp)
+  if ('url' in connector.mcp) {
     return new StreamableHTTPClientTransport(new URL(connector.mcp.url), {
       requestInit: { headers: connector.mcp.headers },
     }) as Transport
+  }
   const { command, args, env, cwd } = connector.mcp
   return new StdioClientTransport({
     command,
@@ -81,7 +88,9 @@ async function transportFor(connector: Connector, options: ConnectorOptions): Pr
 
 /** What a check sees: structured content if the server sends it, else the text, parsed when it is JSON. */
 export function readResult(result: CallToolResult): unknown {
-  if (result.structuredContent) return result.structuredContent
+  if (result.structuredContent) {
+    return result.structuredContent
+  }
   const text = result.content.map((item) => (item.type === 'text' ? item.text : '')).join('')
   try {
     return JSON.parse(text)
@@ -100,8 +109,9 @@ export class Connectors {
     const client = new Client({ name: 'dejavu', version: '0.1.0' })
     const transport = await transportFor(connector, this.options)
     let stderr = ''
-    if (transport instanceof StdioClientTransport)
+    if (transport instanceof StdioClientTransport) {
       transport.stderr?.on('data', (chunk) => (stderr = (stderr + chunk).slice(-2000)))
+    }
     try {
       await client.connect(transport, { timeout: CONNECT_TIMEOUT })
       const tools: Tool[] = []
@@ -133,13 +143,18 @@ export class Connectors {
   /** Fails when a tool does not exist, or when a check would use a tool that changes data. */
   assertUsable({ connector, tool }: ToolCall, purpose: 'check' | 'call' | 'page'): void {
     const { tools, page } = this.#get(connector)
-    if (purpose === 'page' && !page)
+    if (purpose === 'page' && !page) {
       throw new Error(`"${connector}" does not drive the page, so \`do\`, page checks and captures cannot use it`)
+    }
     const found = tools.find((candidate) => candidate.name === tool)
-    if (!found)
-      throw new Error(`Connector "${connector}" has no tool "${tool}". It has: ${tools.map(({ name }) => name).join(', ')}`)
-    if (purpose === 'check' && found.annotations?.readOnlyHint === false)
+    if (!found) {
+      throw new Error(
+        `Connector "${connector}" has no tool "${tool}". It has: ${tools.map(({ name }) => name).join(', ')}`,
+      )
+    }
+    if (purpose === 'check' && found.annotations?.readOnlyHint === false) {
       throw new Error(`"${connector}.${tool}" can change data, so a check cannot use it. Use it in setup or teardown`)
+    }
   }
 
   async call({ connector, tool, args }: ToolCall): Promise<unknown> {
@@ -147,7 +162,9 @@ export class Connectors {
     const result = (await client.callTool({ name: tool, arguments: args }, undefined, {
       timeout: CALL_TIMEOUT,
     })) as CallToolResult
-    if (!result.isError) return readResult(result)
+    if (!result.isError) {
+      return readResult(result)
+    }
     const text = result.content.map((item) => (item.type === 'text' ? item.text : '')).join('\n')
     throw new Error(text || `${connector}.${tool} failed without a message`)
   }
@@ -159,7 +176,9 @@ export class Connectors {
 
   #get(name: string) {
     const connector = this.#connected.get(name)
-    if (!connector) throw new Error(`There is no connector named "${name}"`)
+    if (!connector) {
+      throw new Error(`There is no connector named "${name}"`)
+    }
     return connector
   }
 }
@@ -167,13 +186,21 @@ export class Connectors {
 /** Finds a misspelled tool before the browser does anything. */
 export function assertTools(journey: Journey, connectors: Connectors): void {
   for (const step of [...(journey.setup ?? []), ...journey.steps, ...(journey.teardown ?? [])]) {
-    for (const call of step.call ?? []) connectors.assertUsable(call, 'call')
-    for (const check of step.expect?.backend ?? []) connectors.assertUsable(check, 'check')
+    for (const call of step.call ?? []) {
+      connectors.assertUsable(call, 'call')
+    }
+    for (const check of step.expect?.backend ?? []) {
+      connectors.assertUsable(check, 'check')
+    }
     const onPage = [
       ...(step.do ?? []).map(({ mcp }) => mcp),
       ...(step.expect?.ui ?? []).map(({ mcp }) => mcp),
       ...Object.values(step.capture ?? {}).map(({ call }) => call),
     ]
-    for (const call of onPage) if (call) connectors.assertUsable(call, 'page')
+    for (const call of onPage) {
+      if (call) {
+        connectors.assertUsable(call, 'page')
+      }
+    }
   }
 }

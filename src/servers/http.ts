@@ -13,7 +13,9 @@ const headers = { type: 'object', additionalProperties: { type: 'string' } }
 export function httpServer(url: string) {
   const send = async ({ path, method = 'GET', headers = {}, json }: Request) => {
     const target = new URL(path, url)
-    if (target.origin !== new URL(url).origin) throw new Error(`${path} is outside ${url}`)
+    if (target.origin !== new URL(url).origin) {
+      throw new Error(`${path} is outside ${url}`)
+    }
     const response = await fetch(target, {
       method,
       headers: json === undefined ? headers : { 'content-type': 'application/json', ...headers },

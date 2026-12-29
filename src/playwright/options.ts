@@ -14,6 +14,8 @@ const VARIABLE = 'DEJAVU_RUN'
 export const encodeOptions = (options: RunOptions) => ({ [VARIABLE]: JSON.stringify(options) })
 export const readOptions = (): RunOptions => {
   const value = process.env[VARIABLE]
-  if (!value) throw new Error('Start journeys with `dejavu run`, not with Playwright directly')
+  if (!value) {
+    throw new Error('Start journeys with `dejavu run`, not with Playwright directly')
+  }
   return JSON.parse(value) as RunOptions
 }

@@ -1,4 +1,4 @@
-import { compare, describeMatcher, mismatch, type Mismatch } from './match.js'
+import { compare, describeMatcher, type Mismatch, mismatch } from './match.js'
 import type { ResponseCheck, TextMatcher } from './types.js'
 
 /** A response the page received, as the listener keeps it. */
@@ -45,7 +45,9 @@ const isPath = (text: unknown): text is string => typeof text === 'string' && te
 /** What the URL must be. A bare path, such as /api/orders, compares the path only, without the query. */
 function urlMismatch(href: string, matcher: string | TextMatcher): string | null {
   const url = new URL(href)
-  if (typeof matcher === 'string') return mismatch(isPath(matcher) ? url.pathname : href, { equals: matcher })
+  if (typeof matcher === 'string') {
+    return mismatch(isPath(matcher) ? url.pathname : href, { equals: matcher })
+  }
   const { equals, ...rest } = matcher
   return (
     [
@@ -76,18 +78,34 @@ const BODY_LIMIT = 2000
 
 /** Hides values under names that suggest a secret, such as password or token. */
 function hideSecrets(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(hideSecrets)
-  if (value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) {
+    return value.map(hideSecrets)
+  }
+  if (value === null || typeof value !== 'object') {
+    return value
+  }
   return Object.fromEntries(
-    Object.entries(value).map(([key, inner]) => [key, SECRET_KEY.test(key) && inner !== null && typeof inner !== 'object' ? '***' : hideSecrets(inner)]),
+    Object.entries(value).map(([key, inner]) => [
+      key,
+      SECRET_KEY.test(key) && inner !== null && typeof inner !== 'object' ? '***' : hideSecrets(inner),
+    ]),
   )
+}
+
+function formatBody(body: unknown): string {
+  if (body === null) {
+    return '(no body)'
+  }
+  return typeof body === 'string' ? body : JSON.stringify(hideSecrets(body), null, 2)
 }
 
 /** The response a failure is about, for the report: its status line and its body, readable and cut when long. */
 export function formatResponse({ method, url, status, body }: SeenResponse): string {
-  const text = body === null ? '(no body)' : typeof body === 'string' ? body : JSON.stringify(hideSecrets(body), null, 2)
+  const text = formatBody(body)
   const cut =
-    text.length > BODY_LIMIT ? `${text.slice(0, BODY_LIMIT)}\n… cut, ${text.length.toLocaleString('en')} characters in all` : text
+    text.length > BODY_LIMIT
+      ? `${text.slice(0, BODY_LIMIT)}\n… cut, ${text.length.toLocaleString('en')} characters in all`
+      : text
   return [`${method} ${shortUrl(url)} ${status}`, ...cut.split('\n')].join('\n')
 }
 
@@ -105,10 +123,14 @@ export const matchingResponses = (check: ResponseCheck, seen: SeenResponse[]) =>
 
 export function judgeResponse(check: ResponseCheck, seen: SeenResponse[] | null): Mismatch[] {
   const about = describeRequest(check)
-  if (seen === null) return [{ path: about, expected: 'responses being watched', actual: 'the page was not being watched' }]
+  if (seen === null) {
+    return [{ path: about, expected: 'responses being watched', actual: 'the page was not being watched' }]
+  }
   const sent = matchingResponses(check, seen)
   if (!sent.length) {
-    const other = listResponses(seen.filter((response) => check.method === undefined || response.method === check.method.toUpperCase()))
+    const other = listResponses(
+      seen.filter((response) => check.method === undefined || response.method === check.method.toUpperCase()),
+    )
     return [
       {
         path: about,
@@ -124,7 +146,9 @@ export function judgeResponse(check: ResponseCheck, seen: SeenResponse[] | null)
       ...(status === null ? [] : [{ path: `${about} status`, expected: status, actual: response.status }]),
       ...compare(response.body, check.body ?? {}).map((found) => ({ ...found, path: `${about} body.${found.path}` })),
     ]
-    if (!last.length) return []
+    if (!last.length) {
+      return []
+    }
   }
   return last
 }

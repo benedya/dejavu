@@ -16,17 +16,25 @@ export function Header() {
 
   return (
     <header>
-      <Link href="/catalog" className="brand">Demo Shop</Link>
+      <Link href="/catalog" className="brand">
+        Demo Shop
+      </Link>
       <nav>
         <Link href="/catalog">Catalog</Link>
         <Link href="/cart">
           Cart{' '}
-          <span className="badge" data-testid="cart-count" data-cart-id={cart?.id ?? ''}>{cart?.count ?? 0}</span>
+          <span className="badge" data-testid="cart-count" data-cart-id={cart?.id ?? ''}>
+            {cart?.count ?? 0}
+          </span>
         </Link>
         {cart?.user ? (
           <>
-            <span data-testid="signed-in-as" data-user-id={cart.user.id}>{cart.user.name}</span>
-            <button className="quiet" onClick={signOut}>Sign out</button>
+            <span data-testid="signed-in-as" data-user-id={cart.user.id}>
+              {cart.user.name}
+            </span>
+            <button className="quiet" onClick={signOut}>
+              Sign out
+            </button>
           </>
         ) : (
           cart && <Link href="/login">Sign in</Link>

@@ -10,15 +10,21 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const pluginRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const candidates = [process.env.CLAUDE_PROJECT_DIR, process.env.PWD, process.cwd()].filter(Boolean).map((dir) => resolve(dir))
+const candidates = [process.env.CLAUDE_PROJECT_DIR, process.env.PWD, process.cwd()]
+  .filter(Boolean)
+  .map((dir) => resolve(dir))
 const project = candidates.find((dir) => dir !== pluginRoot) ?? process.cwd()
 
 /** The project's own dejavu command, in this folder or a parent's node_modules. */
 function findDejavu(from) {
   for (let dir = from; ; dir = dirname(dir)) {
     const bin = join(dir, 'node_modules', 'dejavu', 'bin', 'dejavu.js')
-    if (existsSync(bin)) return bin
-    if (dirname(dir) === dir) return undefined
+    if (existsSync(bin)) {
+      return bin
+    }
+    if (dirname(dir) === dir) {
+      return undefined
+    }
   }
 }
 
@@ -31,4 +37,6 @@ if (!bin) {
 }
 const server = spawn(process.execPath, [bin, 'mcp', ...process.argv.slice(2)], { cwd: project, stdio: 'inherit' })
 server.on('exit', (code, signal) => (signal ? process.kill(process.pid, signal) : process.exit(code ?? 0)))
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal))
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => server.kill(signal))
+}

@@ -1,9 +1,8 @@
-import { relative } from 'node:path'
+import { dirname, relative } from 'node:path'
 import { test } from '@playwright/test'
 import { formatFailure, runJourney, timeBudget } from '../execute.js'
 import { loadConfig, loadJourney } from '../load.js'
 import { secretsFor } from '../mask.js'
-import { dirname } from 'node:path'
 import { openPanel } from '../panel.js'
 import { readOptions } from './options.js'
 
@@ -24,13 +23,17 @@ for (const file of files) {
         secrets: secretsFor(journey, loadConfig(dirname(file)).envKeys),
         ...panel?.hooks,
       })
-      for (const { name, path, contentType } of result.files ?? []) await testInfo.attach(name, { path, contentType })
+      for (const { name, path, contentType } of result.files ?? []) {
+        await testInfo.attach(name, { path, contentType })
+      }
       await testInfo.attach('dejavu-result.json', {
         body: JSON.stringify({ file: relative(root, file), ...result }, null, 2),
         contentType: 'application/json',
       })
       await panel?.finish(result.status)
-      if (result.status === 'passed') return
+      if (result.status === 'passed') {
+        return
+      }
 
       const failed = result.steps.filter((step) => step.status === 'failed')
       const error = new Error(

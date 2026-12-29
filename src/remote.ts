@@ -1,20 +1,20 @@
 import { spawn } from 'node:child_process'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
-import { createServer, type IncomingMessage, type Server as HttpServer } from 'node:http'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { createServer, type Server as HttpServer, type IncomingMessage } from 'node:http'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { parse } from 'yaml'
+import { CONFIG_FILE, type Config, ENV_FILE } from './config.js'
+import { Connectors } from './connectors.js'
 import { createScope } from './execute.js'
 import { appGuide, guide, instructions } from './guide.js'
-import { maskTools, secretsFor } from './mask.js'
 import { interpolate, references } from './interpolate.js'
-import { parse } from 'yaml'
-import { CONFIG_FILE, ENV_FILE, type Config } from './config.js'
 import { parseJourney } from './load.js'
+import { maskTools, secretsFor } from './mask.js'
 import { definitions } from './schema.js'
 import { defineServer, type ToolDefinition } from './servers/define.js'
-import { Connectors } from './connectors.js'
 import { assertStable } from './stable.js'
 import { isPageConnector, type Journey, type Step, type ToolCall } from './types.js'
 
@@ -27,9 +27,15 @@ const FILE_NAME = /^[a-z0-9][a-z0-9-]*\.journey\.yaml$/
  * the programs in `connectors`, opens pages and reports what it finds, so it may only use what the app's config chose.
  */
 export function assertAllowed(journey: Journey, envKeys: string[] = []): void {
-  if (journey.connectors) throw new Error(`Leave connectors out: they come from ${CONFIG_FILE}`)
-  if (journey.baseUrl !== undefined) throw new Error(`Leave baseUrl out: it comes from ${CONFIG_FILE}`)
-  if (journey.setup || journey.teardown) throw new Error('setup and teardown are not allowed here. Add them by hand')
+  if (journey.connectors) {
+    throw new Error(`Leave connectors out: they come from ${CONFIG_FILE}`)
+  }
+  if (journey.baseUrl !== undefined) {
+    throw new Error(`Leave baseUrl out: it comes from ${CONFIG_FILE}`)
+  }
+  if (journey.setup || journey.teardown) {
+    throw new Error('setup and teardown are not allowed here. Add them by hand')
+  }
   // A direct call to the page connector could run any code in its browser, so only the short forms are allowed.
   for (const step of journey.steps) {
     const direct = [
@@ -37,16 +43,22 @@ export function assertAllowed(journey: Journey, envKeys: string[] = []): void {
       ...(step.expect?.ui ?? []).map(({ mcp }) => mcp),
       ...Object.values(step.capture ?? {}).map(({ call }) => call),
     ]
-    if (direct.some(Boolean)) throw new Error('mcp actions, checks and captures are not allowed here. Add them by hand')
+    if (direct.some(Boolean)) {
+      throw new Error('mcp actions, checks and captures are not allowed here. Add them by hand')
+    }
   }
 
   // Only the app's test data, never the rest of this computer's environment.
   const env = references(journey).find(({ space, key }) => space === 'env' && !envKeys.includes(key))
-  if (env) throw new Error(`\${env.${env.key}} is not allowed here. Only the names in ${ENV_FILE} are`)
+  if (env) {
+    throw new Error(`\${env.${env.key}} is not allowed here. Only the names in ${ENV_FILE} are`)
+  }
   const paths = journey.steps.flatMap((step: Step) => (step.do ?? []).flatMap(({ goto }) => goto ?? []))
   // A literal leading slash, and not "//host" or "/\host", keeps the browser on the app under test.
   const outside = paths.find((path) => !/^\/(?![/\\\t\r\n$])/.test(path))
-  if (outside !== undefined) throw new Error(`goto must be a path on the app, such as /catalog, not ${outside}`)
+  if (outside !== undefined) {
+    throw new Error(`goto must be a path on the app, such as /catalog, not ${outside}`)
+  }
 }
 
 function replay(file: string, root: string): Promise<{ passed: boolean; report: string }> {
@@ -73,11 +85,16 @@ function replay(file: string, root: string): Promise<{ passed: boolean; report: 
 export function remoteTools(config: Config, connectors: Connectors): ToolDefinition[] {
   const scope = createScope({})
   const folder = config.journeys
-  const saved = () => readdirSync(folder).filter((name) => FILE_NAME.test(name)).sort()
+  const saved = () =>
+    readdirSync(folder)
+      .filter((name) => FILE_NAME.test(name))
+      .sort()
   // A journey that the app already has shows its style best. A new app gets the skill's example.
   const example = () => {
     const [first] = saved()
-    if (first) return readFileSync(join(folder, first), 'utf8')
+    if (first) {
+      return readFileSync(join(folder, first), 'utf8')
+    }
     return readFileSync(new URL('../skills/record-journey/references/step-example.md', import.meta.url), 'utf8')
   }
   let replaying: Promise<unknown> = Promise.resolve()
@@ -87,7 +104,8 @@ export function remoteTools(config: Config, connectors: Connectors): ToolDefinit
     return [
       {
         name: 'get_started',
-        description: 'Read this first. Explains how to record a journey, and shows the app, the connectors and an example.',
+        description:
+          'Read this first. Explains how to record a journey, and shows the app, the connectors and an example.',
         readOnly: true,
         input: { properties: {} },
         run: async () =>
@@ -119,14 +137,17 @@ export function remoteTools(config: Config, connectors: Connectors): ToolDefinit
         input: { properties: { call: { $ref: '#/definitions/toolCall' } }, required: ['call'], definitions },
         run: async ({ call }: { call: ToolCall }) => {
           const { connector, tool, args } = call
-          if (references(args).length) throw new Error('Use real values here, not ${...} variables')
+          if (references(args).length) {
+            throw new Error('Use real values here, not ${...} variables')
+          }
           connectors.assertUsable({ connector, tool }, 'check')
           return { result: await connectors.call({ connector, tool, args }) }
         },
       },
       {
         name: 'save_journey',
-        description: 'Validate a journey, save it, and replay it at once in a clean browser. Returns the replay report.',
+        description:
+          'Validate a journey, save it, and replay it at once in a clean browser. Returns the replay report.',
         readOnly: false,
         input: {
           properties: {
@@ -137,15 +158,21 @@ export function remoteTools(config: Config, connectors: Connectors): ToolDefinit
           required: ['file', 'yaml'],
         },
         run: async ({ file, yaml, overwrite = false }: { file: string; yaml: string; overwrite?: boolean }) => {
-          if (!FILE_NAME.test(file)) throw new Error('The name must look like remove-from-cart.journey.yaml')
+          if (!FILE_NAME.test(file)) {
+            throw new Error('The name must look like remove-from-cart.journey.yaml')
+          }
           // The journey as written may not choose connectors or the app. The config fills those in.
           const journey = parseJourney(yaml, file, config)
           assertAllowed(parse(yaml) as Journey, config.envKeys)
           assertStable(journey.steps)
           const path = join(folder, file)
-          if (existsSync(path) && !overwrite) throw new Error(`${file} already exists. Set overwrite to replace it`)
+          if (existsSync(path) && !overwrite) {
+            throw new Error(`${file} already exists. Set overwrite to replace it`)
+          }
           // "wx" also refuses a link that points to nothing; a link to a real file is caught here.
-          if (existsSync(path) && realpathSync(path) !== path) throw new Error(`${file} is a link`)
+          if (existsSync(path) && realpathSync(path) !== path) {
+            throw new Error(`${file} is a link`)
+          }
           writeFileSync(path, yaml, { flag: overwrite && existsSync(path) ? 'w' : 'wx' })
           // One at a time, because every replay writes the same report folder.
           const run = replaying.then(() => replay(path, config.root))
@@ -166,7 +193,9 @@ export function loadToken(file: string): string {
   }
   chmodSync(file, 0o600)
   const token = readFileSync(file, 'utf8').trim()
-  if (token.length < 32) throw new Error(`The token in ${file} is too short. Delete the file to get a new one`)
+  if (token.length < 32) {
+    throw new Error(`The token in ${file} is too short. Delete the file to get a new one`)
+  }
   return token
 }
 
@@ -177,7 +206,9 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   let size = 0
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length
-    if (size > MAX_BODY) throw new Error('Too large')
+    if (size > MAX_BODY) {
+      throw new Error('Too large')
+    }
     chunks.push(chunk)
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
@@ -197,24 +228,37 @@ export async function startRemoteServer({ config, token, port }: RemoteOptions) 
   const connectors = new Connectors()
   const scope = createScope({})
   // The page connector only runs in replays. Claude looks at the page in its own browser.
-  for (const [name, connector] of Object.entries(config.connectors))
-    if (!isPageConnector(connector)) await connectors.add(name, interpolate(connector, scope))
+  for (const [name, connector] of Object.entries(config.connectors)) {
+    if (!isPageConnector(connector)) {
+      await connectors.add(name, interpolate(connector, scope))
+    }
+  }
 
   const tools = remoteTools(settings, connectors)
   const expected = digest(token)
 
   const http: HttpServer = createServer(async (request, response) => {
     const answer = (status: number, message: string) => {
-      if (response.headersSent) return
+      if (response.headersSent) {
+        return
+      }
       response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify({ error: message }))
     }
     try {
-      if (request.url?.split('?')[0] !== '/mcp') return answer(404, 'Not found')
+      if (request.url?.split('?')[0] !== '/mcp') {
+        return answer(404, 'Not found')
+      }
       const given = (request.headers.authorization ?? '').replace(/^Bearer /i, '')
-      if (!timingSafeEqual(digest(given), expected)) return answer(401, 'Unauthorized')
-      if (request.method !== 'POST') return answer(405, 'Method not allowed')
+      if (!timingSafeEqual(digest(given), expected)) {
+        return answer(401, 'Unauthorized')
+      }
+      if (request.method !== 'POST') {
+        return answer(405, 'Method not allowed')
+      }
       const body = await readBody(request).catch(() => undefined)
-      if (body === undefined) return answer(400, 'Send one JSON body of at most 1 MB')
+      if (body === undefined) {
+        return answer(400, 'Send one JSON body of at most 1 MB')
+      }
 
       const server = defineServer('dejavu', tools, {
         instructions,

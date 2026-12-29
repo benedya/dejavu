@@ -20,12 +20,22 @@ export default function OrderPage() {
     let stopped = false
     async function load() {
       const response = await fetch(`/api/orders/${id}`).catch(() => null)
-      if (stopped) return
-      if (response?.status === 404) return setMissing(true)
+      if (stopped) {
+        return
+      }
+      if (response?.status === 404) {
+        return setMissing(true)
+      }
       const next: Order | null = response?.ok ? await response.json() : null
-      if (stopped) return
-      if (next) setOrder(next)
-      if (next?.status !== 'confirmed') timer = setTimeout(load, 1000)
+      if (stopped) {
+        return
+      }
+      if (next) {
+        setOrder(next)
+      }
+      if (next?.status !== 'confirmed') {
+        timer = setTimeout(load, 1000)
+      }
     }
     void load()
     return () => {
@@ -34,13 +44,21 @@ export default function OrderPage() {
     }
   }, [id])
 
-  if (missing) return <h1>Order not found</h1>
-  if (!order) return <p>Loading order…</p>
+  if (missing) {
+    return <h1>Order not found</h1>
+  }
+  if (!order) {
+    return <p>Loading order…</p>
+  }
   return (
     <>
       <h1>Thank you</h1>
-      <p>Order #{order.id} for {formatMoney(order.totalCents)}</p>
-      <p>Status: <strong data-testid="order-status">{order.status}</strong></p>
+      <p>
+        Order #{order.id} for {formatMoney(order.totalCents)}
+      </p>
+      <p>
+        Status: <strong data-testid="order-status">{order.status}</strong>
+      </p>
     </>
   )
 }

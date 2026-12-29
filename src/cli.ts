@@ -8,11 +8,11 @@ import { Argument, Command, InvalidArgumentError } from 'commander'
 import { authoringServer } from './authoring.js'
 import { CONFIG_FILE, ENV_FILE, FOLDER } from './config.js'
 import { InvalidJourney, loadConfig, loadJourney, missingEnv } from './load.js'
-import { init } from './setup.js'
-import { loadToken, startRemoteServer } from './remote.js'
-import { milliseconds } from './poll.js'
 import { encodeOptions } from './playwright/options.js'
-import { builtins, type BuiltinName } from './servers/index.js'
+import { milliseconds } from './poll.js'
+import { loadToken, startRemoteServer } from './remote.js'
+import { type BuiltinName, builtins } from './servers/index.js'
+import { init } from './setup.js'
 import type { Journey } from './types.js'
 
 /** How long --watch waits after each action, so that someone can follow it. */
@@ -25,14 +25,20 @@ function findJourneys(paths: string[]): string[] {
   const walk = (folder: string): string[] =>
     readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
       const path = join(folder, entry.name)
-      if (entry.isDirectory()) return SKIPPED.has(entry.name) ? [] : walk(path)
+      if (entry.isDirectory()) {
+        return SKIPPED.has(entry.name) ? [] : walk(path)
+      }
       return SUFFIX.test(entry.name) ? [path] : []
     })
   const files = paths.flatMap((path) => {
-    if (!existsSync(path)) fail(`${path} does not exist, here or in the journeys folder`)
+    if (!existsSync(path)) {
+      fail(`${path} does not exist, here or in the journeys folder`)
+    }
     return statSync(path).isDirectory() ? walk(path) : [path]
   })
-  if (files.length === 0) fail('No *.journey.yaml files found')
+  if (files.length === 0) {
+    fail('No *.journey.yaml files found')
+  }
   return [...new Set(files.map((file) => resolve(file)))].sort()
 }
 
@@ -56,9 +62,13 @@ function config() {
  * folder and in its journeys folder, by name too, so `open-channels` finds dejavu/journeys/open-channels.journey.yaml.
  */
 function pathsOrJourneys(paths: string[]): string[] {
-  if (!paths.length) return [config().journeys]
+  if (!paths.length) {
+    return [config().journeys]
+  }
   return paths.map((path) => {
-    if (existsSync(path)) return path
+    if (existsSync(path)) {
+      return path
+    }
     const { root, journeys } = config()
     const tries = [root, journeys].flatMap((folder) =>
       ['', '.journey.yaml', '.journey.yml', '.journey.json'].map((suffix) => join(folder, path + suffix)),
@@ -73,18 +83,24 @@ function loadAll(files: string[]): Journey[] {
     try {
       return [loadJourney(relative(process.cwd(), file))]
     } catch (error) {
-      if (!(error instanceof InvalidJourney)) throw error
+      if (!(error instanceof InvalidJourney)) {
+        throw error
+      }
       problems.push(...error.problems)
       return []
     }
   })
-  if (problems.length) fail(problems.join('\n'))
+  if (problems.length) {
+    fail(problems.join('\n'))
+  }
   return journeys
 }
 
 const wholeNumber = (minimum: number) => (value: string) => {
   const number = Number(value)
-  if (!Number.isInteger(number) || number < minimum) throw new InvalidArgumentError(`Must be ${minimum} or more.`)
+  if (!Number.isInteger(number) || number < minimum) {
+    throw new InvalidArgumentError(`Must be ${minimum} or more.`)
+  }
   return number
 }
 
@@ -106,25 +122,35 @@ program
   .argument('[paths...]', `journey names, files or folders, such as checkout. Default: journeys in ${CONFIG_FILE}`)
   .option('--headed', 'show the browser', false)
   .option('--delay <time>', 'with --headed: show the progress and each click, and wait after it, such as 2s', duration)
-  .option('--watch [seconds]', 'to watch it: show the browser and wait after each action, 2 seconds unless given', false)
+  .option(
+    '--watch [seconds]',
+    'to watch it: show the browser and wait after each action, 2 seconds unless given',
+    false,
+  )
   .option('--workers <n>', 'how many journeys to run at once', wholeNumber(1))
   .option('--retries <n>', 'how often to retry a failed journey', wholeNumber(0), 0)
   .option('--report-dir <path>', `where to write the reports. Default: reportDir in ${CONFIG_FILE}`)
   .option('--env-file <path>', 'load environment variables from a file')
-  .action((paths: string[], options) => {
+  .action((given: string[], options) => {
+    let paths = given
     // `--watch checkout` names a journey, while `--watch 5` and `--watch 1.5s` set the wait.
     let watch: number | undefined
-    if (options.watch === true) watch = WATCH_DELAY
-    else if (typeof options.watch === 'string') {
-      if (/^\d+(\.\d+)?$/.test(options.watch)) watch = Number(options.watch) * 1000
-      else if (/^\d+(ms|s|m)$/.test(options.watch)) watch = duration(options.watch)
-      else {
+    if (options.watch === true) {
+      watch = WATCH_DELAY
+    } else if (typeof options.watch === 'string') {
+      if (/^\d+(\.\d+)?$/.test(options.watch)) {
+        watch = Number(options.watch) * 1000
+      } else if (/^\d+(ms|s|m)$/.test(options.watch)) {
+        watch = duration(options.watch)
+      } else {
         paths = [options.watch, ...paths]
         watch = WATCH_DELAY
       }
     }
     if (options.envFile) {
-      if (!existsSync(options.envFile)) fail(`${options.envFile} does not exist`)
+      if (!existsSync(options.envFile)) {
+        fail(`${options.envFile} does not exist`)
+      }
       process.loadEnvFile(options.envFile)
     }
     const headed = options.headed || watch !== undefined
@@ -132,7 +158,9 @@ program
     const files = findJourneys(pathsOrJourneys(paths))
     const { root, reportDir } = config()
     const missing = new Set(loadAll(files).flatMap((journey) => missingEnv(journey, process.env)))
-    if (missing.size) fail(`Set these environment variables first, or put them in ${ENV_FILE}: ${[...missing].join(', ')}`)
+    if (missing.size) {
+      fail(`Set these environment variables first, or put them in ${ENV_FILE}: ${[...missing].join(', ')}`)
+    }
 
     const child = spawn(
       process.execPath,
@@ -177,24 +205,41 @@ program
   .description('start the authoring MCP server, for an agent that records journeys')
   .option('--headless', 'do not show the browser', false)
   .option('--http', 'serve over HTTP instead, for a Claude that clicks in its own browser', false)
-  .option('--port <n>', `with --http: port on this computer. Default: http.port in ${CONFIG_FILE}, or 3333`, wholeNumber(1))
+  .option(
+    '--port <n>',
+    `with --http: port on this computer. Default: http.port in ${CONFIG_FILE}, or 3333`,
+    wholeNumber(1),
+  )
   .action(async (options: { headless: boolean; http: boolean; port?: number }) => {
     const settings = config()
-    if (!options.http) return serve(authoringServer({ headless: options.headless, config: settings }))
-    if (!settings.file) fail(`--http needs ${CONFIG_FILE}. Run: npx dejavu init`)
-    if (settings.baseUrl === undefined) fail(`--http needs baseUrl in ${CONFIG_FILE}`)
-    const missing = missingEnv({ name: '', baseUrl: settings.baseUrl, connectors: settings.connectors, steps: [] }, process.env)
-    if (missing.length) fail(`Set these environment variables first: ${missing.join(', ')}`)
+    if (!options.http) {
+      return serve(authoringServer({ headless: options.headless, config: settings }))
+    }
+    if (!settings.file) {
+      fail(`--http needs ${CONFIG_FILE}. Run: npx dejavu init`)
+    }
+    if (settings.baseUrl === undefined) {
+      fail(`--http needs baseUrl in ${CONFIG_FILE}`)
+    }
+    const missing = missingEnv(
+      { name: '', baseUrl: settings.baseUrl, connectors: settings.connectors, steps: [] },
+      process.env,
+    )
+    if (missing.length) {
+      fail(`Set these environment variables first: ${missing.join(', ')}`)
+    }
     const port = options.port ?? settings.http.port
     const { tokenFile } = settings.http
-    const { close } = await startRemoteServer({ config: settings, port, token: loadToken(tokenFile) }).catch((error: Error) =>
-      fail(error.message),
+    const { close } = await startRemoteServer({ config: settings, port, token: loadToken(tokenFile) }).catch(
+      (error: Error) => fail(error.message),
     )
     console.log(
       `Dejavu is listening on http://127.0.0.1:${port}/mcp\n` +
         `Journeys are saved in ${relative(process.cwd(), settings.journeys) || '.'}. Get the token with: npx dejavu token\nCtrl+C stops it.`,
     )
-    for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void close().then(() => process.exit(0)))
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+      process.once(signal, () => void close().then(() => process.exit(0)))
+    }
   })
 
 program
@@ -203,7 +248,9 @@ program
   .option('--base-url <url>', 'address of the app under test', '${env.APP_URL:-http://localhost:3000}')
   .option('--journeys <folder>', `folder for the journeys, inside ${FOLDER}/`, 'journeys')
   .action((options: { baseUrl: string; journeys: string }) => {
-    for (const line of init(process.cwd(), options)) console.log(line)
+    for (const line of init(process.cwd(), options)) {
+      console.log(line)
+    }
     console.log(
       [
         '',

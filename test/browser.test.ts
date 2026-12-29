@@ -2,7 +2,9 @@ import { expect, test } from 'vitest'
 import { locatorCode, resultOf } from '../src/browser.js'
 
 test('writes a target as a Playwright locator', () => {
-  expect(locatorCode({ role: 'button', name: 'Add to cart', exact: true })).toBe('getByRole("button", { name: "Add to cart", exact: true })')
+  expect(locatorCode({ role: 'button', name: 'Add to cart', exact: true })).toBe(
+    'getByRole("button", { name: "Add to cart", exact: true })',
+  )
   expect(locatorCode({ testId: 'product-card', hasText: 'Mug', within: { role: 'button', name: 'Add' } }, 'page')).toBe(
     'page.getByTestId("product-card").filter({ hasText: "Mug" }).getByRole("button", { name: "Add" })',
   )

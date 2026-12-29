@@ -2,5 +2,11 @@
   "name": "dejavu",
   "description": "Dejavu plugins for Claude",
   "owner": { "name": "benedya", "url": "https://github.com/benedya" },
-  "plugins": [{ "name": "dejavu", "source": "./", "description": "End-to-end tests for web apps: set up Dejavu in a project, and record user journeys with an AI agent that checks the page and the backend behind it." }]
+  "plugins": [
+    {
+      "name": "dejavu",
+      "source": "./",
+      "description": "End-to-end tests for web apps: set up Dejavu in a project, and record user journeys with an AI agent that checks the page and the backend behind it."
+    }
+  ]
 }

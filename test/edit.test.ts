@@ -36,10 +36,16 @@ describe('editedText', () => {
   it('inserts a new step and keeps the others exactly', () => {
     const added: Step = { name: 'New', do: [{ click: { role: 'button', name: 'Add' } }] }
     const result = editedText(text, original, [one, added, two, three])
-    expect(result).toContain('      - goto: /catalog   # the start\n\n  - name: New\n    do:\n      - click: { role: button, name: Add }\n\n  # Above two.\n  - name: Two')
+    expect(result).toContain(
+      '      - goto: /catalog   # the start\n\n  - name: New\n    do:\n      - click: { role: button, name: Add }\n\n  # Above two.\n  - name: Two',
+    )
     expect(result).toContain('folded by hand,\n      and must stay folded')
     expect(parse(result).steps.map((step: Step) => step.name)).toEqual(['One', 'New', 'Two', 'Three'])
-    expect(result.endsWith('teardown:\n  - name: Clean up\n    call: { connector: api, tool: get, args: { path: /reset } }\n')).toBe(true)
+    expect(
+      result.endsWith(
+        'teardown:\n  - name: Clean up\n    call: { connector: api, tool: get, args: { path: /reset } }\n',
+      ),
+    ).toBe(true)
   })
 
   it('removes a step with the comment above it', () => {

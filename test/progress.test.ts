@@ -12,7 +12,12 @@ const api = createServer((_, response) => {
 beforeAll(() => new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve)))
 afterAll(() => void api.close())
 
-const check = (status: string) => ({ connector: 'api', tool: 'get', args: { path: '/' }, expect: { 'body.status': status } })
+const check = (status: string) => ({
+  connector: 'api',
+  tool: 'get',
+  args: { path: '/' },
+  expect: { 'body.status': status },
+})
 const journey = (): Journey => {
   const url = `http://127.0.0.1:${(api.address() as AddressInfo).port}`
   return {
@@ -69,7 +74,13 @@ test('lists each field that a response or an API check compares', () => {
     ],
   })
   expect(steps[0]!.items.map(({ text, fields }) => ({ text, fields }))).toEqual([
-    { text: 'response to POST /api/checkout', fields: [['status', 'equals 201'], ['body.orderId', 'gt 0']] },
+    {
+      text: 'response to POST /api/checkout',
+      fields: [
+        ['status', 'equals 201'],
+        ['body.orderId', 'gt 0'],
+      ],
+    },
     { text: 'api: get /api/products', fields: [['status', 'equals 200']] },
   ])
 })
@@ -82,7 +93,9 @@ test('reports every item that runs under its planned id, and why one failed', as
   const result = await runJourney(journey(), undefined, {
     report: (id, status, reason) => {
       final.set(id, status)
-      if (reason) reasons.push(reason)
+      if (reason) {
+        reasons.push(reason)
+      }
     },
   })
   expect(result.status).toBe('failed')

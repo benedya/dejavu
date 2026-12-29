@@ -429,5 +429,6 @@ with `claude plugin validate .`.
 ```bash
 make build     # the framework
 make test      # its unit tests
+make format    # format the code with Biome
 make pack      # the package file, for another app
 ```

@@ -6,7 +6,9 @@ const problems = (yaml: string): string[] => {
     parseJourney(yaml, 'x.journey.yaml')
     return []
   } catch (error) {
-    if (error instanceof InvalidJourney) return error.problems
+    if (error instanceof InvalidJourney) {
+      return error.problems
+    }
     throw error
   }
 }
@@ -18,16 +20,28 @@ test('accepts a small journey', () => {
 })
 
 test.each([
-  ['an unknown field, with its line', '  - name: A\n    doo: []', /^x\.journey\.yaml:6: steps\[0\]\.doo: unknown field$/],
+  [
+    'an unknown field, with its line',
+    '  - name: A\n    doo: []',
+    /^x\.journey\.yaml:6: steps\[0\]\.doo: unknown field$/,
+  ],
   ['two actions in one', '  - name: A\n    do: [{ goto: /, click: { role: button } }]', /do\[0\]/],
   ['a target without a locator', '  - name: A\n    do: [{ click: { nth: 1 } }]', /exactly one of role, label/],
   ['a bad duration', '  - name: A\n    expect: { ui: [{ url: { equals: / }, within: 10 }] }', /within/],
   ['an empty step', '  - name: A', /does nothing/],
   ['an undefined variable', '  - name: A\n    do: [{ goto: "${vars.x}" }]', /vars\.x\} is not defined/],
   ['a capture used too early', '  - name: A\n    do: [{ goto: "${captured.x}" }]', /not captured before/],
-  ['a text check without a rule', '  - name: A\n    expect: { ui: [{ text: { testId: a } }] }', /needs equals, contains, matches/],
+  [
+    'a text check without a rule',
+    '  - name: A\n    expect: { ui: [{ text: { testId: a } }] }',
+    /needs equals, contains, matches/,
+  ],
   ['a bad regex', '  - name: A\n    expect: { ui: [{ url: { matches: "(" } }] }', /regular expression/i],
-  ['a data change in a normal step', '  - name: A\n    call: [{ connector: db, tool: execute }]', /call: unknown field/],
+  [
+    'a data change in a normal step',
+    '  - name: A\n    call: [{ connector: db, tool: execute }]',
+    /call: unknown field/,
+  ],
 ])('rejects %s', (_, steps, message) => {
   expect(problems(journey(steps)).join('\n')).toMatch(message)
 })
@@ -35,7 +49,11 @@ test.each([
 test('rejects a connector that is not listed', () => {
   const check = '  - name: A\n    expect: { backend: [{ connector: db, tool: query, expect: { rows.length: 1 } }] }'
   expect(problems(journey(check)).join()).toMatch('"db" is not listed in connectors')
-  expect(problems(journey(check, 'connectors: { browser: { builtin: playwright }, db: { builtin: http, url: "http://x" } }\n'))).toEqual([])
+  expect(
+    problems(
+      journey(check, 'connectors: { browser: { builtin: playwright }, db: { builtin: http, url: "http://x" } }\n'),
+    ),
+  ).toEqual([])
 })
 
 test('explains a bad connector without noise', () => {
@@ -67,7 +85,9 @@ test.each([
   ['mailpit', 'mailpit is no longer built in. Check emails through an MCP server for your mail system'],
 ])('points a journey that still uses the built-in %s to an MCP server', (builtin, message) => {
   const rest = `connectors: { browser: { builtin: playwright }, db: { builtin: ${builtin}, url: "x://x" } }\n`
-  expect(problems(journey('  - name: A\n    do: [{ goto: / }]', rest))).toEqual([`x.journey.yaml:3: connectors.db.builtin: ${message}${builtin === 'postgres' ? ' (https://github.com/benedya/octoquery): db: { mcp: { url: "http://localhost:3100/mcp" } }' : ', added as { mcp: { command } } or { mcp: { url } }'}`])
+  expect(problems(journey('  - name: A\n    do: [{ goto: / }]', rest))).toEqual([
+    `x.journey.yaml:3: connectors.db.builtin: ${message}${builtin === 'postgres' ? ' (https://github.com/benedya/octoquery): db: { mcp: { url: "http://localhost:3100/mcp" } }' : ', added as { mcp: { command } } or { mcp: { url } }'}`,
+  ])
 })
 
 test('takes baseUrl and connectors from the config, and lets a journey replace one by name', () => {
@@ -75,11 +95,17 @@ test('takes baseUrl and connectors from the config, and lets a journey replace o
     baseUrl: 'http://app',
     connectors: { browser: { builtin: 'playwright' as const }, api: { builtin: 'http' as const, url: 'http://app' } },
   }
-  const yaml = 'name: X\nconnectors: { api: { builtin: http, url: "http://other" } }\nsteps:\n  - name: A\n    do: [{ goto: / }]\n'
+  const yaml =
+    'name: X\nconnectors: { api: { builtin: http, url: "http://other" } }\nsteps:\n  - name: A\n    do: [{ goto: / }]\n'
   const journey = parseJourney(yaml, 'x.journey.yaml', defaults)
   expect(journey.baseUrl).toBe('http://app')
-  expect(journey.connectors).toEqual({ browser: { builtin: 'playwright' }, api: { builtin: 'http', url: 'http://other' } })
-  expect(() => parseJourney('name: X\nsteps:\n  - name: A\n    do: [{ goto: / }]\n', 'x.journey.yaml', { connectors: defaults.connectors })).toThrow(
-    'needs baseUrl, here or in dejavu/config.yaml',
-  )
+  expect(journey.connectors).toEqual({
+    browser: { builtin: 'playwright' },
+    api: { builtin: 'http', url: 'http://other' },
+  })
+  expect(() =>
+    parseJourney('name: X\nsteps:\n  - name: A\n    do: [{ goto: / }]\n', 'x.journey.yaml', {
+      connectors: defaults.connectors,
+    }),
+  ).toThrow('needs baseUrl, here or in dejavu/config.yaml')
 })

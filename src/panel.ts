@@ -1,6 +1,6 @@
 import { chromium, type Page } from '@playwright/test'
 import { PANEL_WIDTH } from './connectors.js'
-import { planJourney, type Kind, type Plan, type Report, type Status } from './progress.js'
+import { type Kind, type Plan, planJourney, type Report, type Status } from './progress.js'
 import type { Journey } from './types.js'
 
 const CLOSE_AFTER = 10 // seconds
@@ -98,7 +98,15 @@ const HTML = `<!doctype html>
 </aside>`
 
 /** Runs inside the panel's page. */
-function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { label: string; hint: string }>; closeAfter: number }) {
+function setUp({
+  plan,
+  kinds,
+  closeAfter,
+}: {
+  plan: Plan
+  kinds: Record<Kind, { label: string; hint: string }>
+  closeAfter: number
+}) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
   const make = (parent: Element, tag: string, className = '', text = '') => {
     const element = document.createElement(tag)
@@ -111,11 +119,15 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
   const started = new Map<string, number>()
 
   find('h1').textContent = plan.name
-  if (plan.description) find('h1').title = plan.description
+  if (plan.description) {
+    find('h1').title = plan.description
+  }
   for (const step of plan.steps) {
     const row = make(find('ol'), 'li', 'step pending')
     row.id = step.id
-    if (step.description) row.title = step.description
+    if (step.description) {
+      row.title = step.description
+    }
     const head = make(row, 'button')
     make(head, 'span', 'icon')
     make(head, 'span', 'name', step.name)
@@ -130,7 +142,9 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
       make(line, 'span', 'what', item.text)
       if (item.fields) {
         const fields = make(line, 'div', 'fields')
-        for (const part of item.fields.flat()) make(fields, 'span', '', part)
+        for (const part of item.fields.flat()) {
+          make(fields, 'span', '', part)
+        }
       }
     }
   }
@@ -140,21 +154,22 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
   let active: Element | null = document.querySelector('.step')
   const isOpen = (step: Element) => chosen.get(step) ?? (step === active || step.classList.contains('failed'))
   const arrange = () => {
-    for (const step of document.querySelectorAll('.step'))
+    for (const step of document.querySelectorAll('.step')) {
       step.querySelector('button')!.setAttribute('aria-expanded', String(isOpen(step)))
+    }
   }
   const onPress = (button: HTMLElement, run: () => void) => {
     // A press does not take the keyboard focus, so the window does not jump to the front for nothing.
     button.onmousedown = (event) => event.preventDefault()
     button.onclick = run
   }
-  for (const step of document.querySelectorAll('.step'))
+  for (const step of document.querySelectorAll('.step')) {
     onPress(step.querySelector('button')!, () => {
       chosen.set(step, !isOpen(step))
       arrange()
     })
+  }
   arrange()
-
 
   let minimized = false
   const fit = () => body.classList.toggle('minimized', minimized)
@@ -174,7 +189,8 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
 
     const shown = document.querySelector('.step.failed') ?? active ?? document.querySelector('.step:last-child')
     const index = plan.steps.findIndex(({ id }) => id === shown?.id)
-    find('#mini').className = ['failed', 'running', 'passed'].find((status) => shown?.classList.contains(status)) ?? 'pending'
+    find('#mini').className =
+      ['failed', 'running', 'passed'].find((status) => shown?.classList.contains(status)) ?? 'pending'
     find('#mini-count').textContent = `Step ${index + 1} of ${plan.steps.length}`
     find('#mini-name').textContent = plan.steps[index]?.name ?? ''
   }
@@ -183,10 +199,11 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
     find('#mini-state').textContent = text
   }
   const skip = (inside: ParentNode) => {
-    for (const element of inside.querySelectorAll('.pending')) element.classList.replace('pending', 'skipped')
+    for (const element of inside.querySelectorAll('.pending')) {
+      element.classList.replace('pending', 'skipped')
+    }
   }
   summarize()
-
 
   let paused = false
   let stepping = false
@@ -196,8 +213,18 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
     waiting?.start()
     waiting = undefined
   }
-  const nextLabel = (kind = '') =>
-    `Run next ${['do', 'call'].includes(kind) ? 'action' : ['ui', 'backend'].includes(kind) ? 'check' : 'item'}`
+  const nextLabel = (kind = '') => {
+    if (['do', 'call'].includes(kind)) {
+      return 'Run next action'
+    }
+    return ['ui', 'backend'].includes(kind) ? 'Run next check' : 'Run next item'
+  }
+  const stateText = () => {
+    if (!paused) {
+      return 'Running'
+    }
+    return waiting ? 'Paused. You can look around in the browser.' : 'Pausing after this…'
+  }
   const tell = () => {
     body.classList.toggle('paused', paused)
     find('#pause').textContent = paused ? 'Play' : 'Pause'
@@ -209,13 +236,15 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
       next.textContent = nextLabel(waiting.item?.dataset.kind)
       next.title = `Runs only this, then pauses again: ${waiting.item?.querySelector('.what')?.textContent ?? ''}`
     }
-    setState(!paused ? 'Running' : waiting ? 'Paused. You can look around in the browser.' : 'Pausing after this…')
+    setState(stateText())
   }
   tell()
   onPress(find('#pause'), () => {
     paused = !paused
     stepping = false
-    if (!paused) go()
+    if (!paused) {
+      go()
+    }
     tell()
   })
   onPress(find('#next'), () => {
@@ -232,8 +261,12 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
     minimized = false
     fit()
     const step = document.querySelector('.step.failed') ?? active
-    if (!step) return
-    if (!chosen.get(step)) chosen.delete(step)
+    if (!step) {
+      return
+    }
+    if (!chosen.get(step)) {
+      chosen.delete(step)
+    }
     arrange()
     step.scrollIntoView({ block: 'nearest' })
   })
@@ -241,17 +274,20 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
   return {
     /** Resolves when the next action or check may start. */
     async gate(id: string) {
-      if (paused)
+      if (paused) {
         await new Promise<void>((resolve) => {
           const item = document.getElementById(id)
           item?.classList.add('next')
           waiting = { item, start: resolve }
           tell()
         })
+      }
     },
     update(id: string, status: Status, reason?: string) {
       const element = document.getElementById(id)
-      if (!element) return
+      if (!element) {
+        return
+      }
       const isStep = element.classList.contains('step')
       element.classList.remove('pending', 'running')
       element.classList.add(status)
@@ -259,7 +295,9 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
         started.set(id, performance.now())
         if (isStep) {
           active = element
-          if (!chosen.get(element)) chosen.delete(element) // Closed before it started, so open it now.
+          if (!chosen.get(element)) {
+            chosen.delete(element) // Closed before it started, so open it now.
+          }
           arrange()
         }
         element.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -269,7 +307,9 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
         skip(element)
         arrange()
       }
-      if (reason) make(element, 'pre', '', reason).scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      if (reason) {
+        make(element, 'pre', '', reason).scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      }
       summarize()
     },
     /** Resolves when the window may close. */
@@ -281,7 +321,9 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { 
       active = null
       arrange()
       document.querySelector('.step.failed')?.scrollIntoView({ block: 'nearest' })
-      for (const id of ['#pause', '#next']) find(id).hidden = true
+      for (const id of ['#pause', '#next']) {
+        find(id).hidden = true
+      }
       find('#keep').hidden = false
       summarize()
       const result = status === 'passed' ? 'Journey passed.' : 'Journey failed.'
@@ -311,7 +353,6 @@ const KINDS: Record<Kind, { label: string; hint: string }> = {
   backend: { label: 'expect.backend', hint: 'A check on the system behind the page' },
 }
 
-
 export interface Panel {
   hooks: { report: Report; gate: (id: string) => Promise<void> }
   /** Shows the result, and resolves once the window is closed. */
@@ -322,7 +363,10 @@ export interface Panel {
 async function placeWindow(page: Page): Promise<void> {
   const bounds = await page.evaluate((width) => {
     const { availHeight: height } = window.screen
-    const { availLeft: left = 0, availTop: top = 0 } = window.screen as Screen & { availLeft?: number; availTop?: number }
+    const { availLeft: left = 0, availTop: top = 0 } = window.screen as Screen & {
+      availLeft?: number
+      availTop?: number
+    }
     return { left, top, width, height: Math.min(height, 1100) }
   }, PANEL_WIDTH)
   const session = await page.context().newCDPSession(page)
@@ -345,7 +389,13 @@ export async function openPanel(journey: Journey): Promise<Panel> {
     hooks: {
       report: (id, status, reason) => {
         last = last
-          .then(() => view.evaluate((view, [id, status, reason]) => view.update(id, status, reason), [id, status, reason] as const))
+          .then(() =>
+            view.evaluate((view, [id, status, reason]) => view.update(id, status, reason), [
+              id,
+              status,
+              reason,
+            ] as const),
+          )
           .catch(() => {})
       },
       gate: async (id) => {

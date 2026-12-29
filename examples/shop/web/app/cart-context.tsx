@@ -22,7 +22,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const send = useCallback((init?: RequestInit) => {
     const request = last.current.then(async () => {
       const response = await fetch('/api/cart', init)
-      if (response.ok) setCart(await response.json())
+      if (response.ok) {
+        setCart(await response.json())
+      }
     })
     last.current = request.catch(() => {})
     return request
@@ -41,6 +43,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
 export function useCart() {
   const value = useContext(CartContext)
-  if (!value) throw new Error('useCart must be used inside CartProvider')
+  if (!value) {
+    throw new Error('useCart must be used inside CartProvider')
+  }
   return value
 }

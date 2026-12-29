@@ -5,7 +5,8 @@ import { formatFailure, type JourneyResult } from '../execute.js'
 import { readOptions } from './options.js'
 
 type Style = Parameters<typeof styleText>[0]
-const paint = (style: Style, text: string) => (process.stdout.isTTY && !process.env.NO_COLOR ? styleText(style, text) : text)
+const paint = (style: Style, text: string) =>
+  process.stdout.isTTY && !process.env.NO_COLOR ? styleText(style, text) : text
 const indent = (text: string, by: string) => text.replace(/^/gm, by)
 /** Short when the file is in this folder, absolute otherwise. */
 const shorten = (path: string) => {
@@ -27,23 +28,35 @@ export default class JourneyReporter implements Reporter {
     this.#tests.push(test)
     const passed = result.status === 'passed'
     const retry = result.retry ? ` (retry ${result.retry})` : ''
-    console.log(`\n${passed ? MARK.passed : MARK.failed} ${paint('bold', test.title)}${retry} ${paint('gray', seconds(result.duration))}`)
+    console.log(
+      `\n${passed ? MARK.passed : MARK.failed} ${paint('bold', test.title)}${retry} ${paint('gray', seconds(result.duration))}`,
+    )
 
     const attachment = result.attachments.find(({ name }) => name === 'dejavu-result.json')
     if (!attachment?.body) {
-      for (const error of result.errors) console.log(indent(error.message ?? String(error.value), '    '))
+      for (const error of result.errors) {
+        console.log(indent(error.message ?? String(error.value), '    '))
+      }
       return
     }
     const journey = JSON.parse(attachment.body.toString()) as JourneyResult
     for (const step of journey.steps) {
       const name = step.phase === 'steps' ? step.name : `${step.phase}: ${step.name}`
       console.log(`  ${MARK[step.status]} ${step.status === 'not run' ? paint('gray', `${name} (not run)`) : name}`)
-      if (step.status !== 'failed') continue
-      for (const failure of step.failures) console.log(indent(formatFailure(failure), '      '))
-      if (step.description) console.log(indent(paint('gray', step.description), '      '))
+      if (step.status !== 'failed') {
+        continue
+      }
+      for (const failure of step.failures) {
+        console.log(indent(formatFailure(failure), '      '))
+      }
+      if (step.description) {
+        console.log(indent(paint('gray', step.description), '      '))
+      }
     }
     const trace = result.attachments.find(({ name }) => name === 'trace')?.path
-    if (trace) console.log(paint('gray', `      trace:  npx playwright show-trace ${shorten(trace)}`))
+    if (trace) {
+      console.log(paint('gray', `      trace:  npx playwright show-trace ${shorten(trace)}`))
+    }
   }
 
   onError(error: TestError) {

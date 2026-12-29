@@ -41,13 +41,20 @@ export interface Config {
 export function findConfigFile(from: string): string | undefined {
   for (let folder = resolve(from); ; folder = dirname(folder)) {
     const file = join(folder, FOLDER, CONFIG_NAME)
-    if (existsSync(file)) return file
-    if (basename(folder) === FOLDER && existsSync(join(folder, CONFIG_NAME))) return join(folder, CONFIG_NAME)
-    if (existsSync(join(folder, OLD_CONFIG_FILE)))
+    if (existsSync(file)) {
+      return file
+    }
+    if (basename(folder) === FOLDER && existsSync(join(folder, CONFIG_NAME))) {
+      return join(folder, CONFIG_NAME)
+    }
+    if (existsSync(join(folder, OLD_CONFIG_FILE))) {
       throw new Error(
         `${join(folder, OLD_CONFIG_FILE)} is from an older Dejavu, which now keeps everything in a ${FOLDER}/ folder. Move it to ${CONFIG_FILE}, the journeys to ${FOLDER}/journeys, and .env.dejavu to ${FOLDER}/.env. Then delete dejavu-report/ and move .dejavu/token to ${FOLDER}/.token`,
       )
-    if (dirname(folder) === folder) return undefined
+    }
+    if (dirname(folder) === folder) {
+      return undefined
+    }
   }
 }
 

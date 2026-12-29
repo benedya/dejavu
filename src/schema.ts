@@ -91,11 +91,12 @@ export const definitions: Record<string, Schema> = {
       click: ref('target'),
       fill: targetWith({ value: text }, ['value']),
       select: targetWith({ value: { ...text, description: 'Option value or label.' } }, ['value']),
-      press: object(
-        { ...target, key: string('Key to press, for example Enter or Control+A.') },
-        { required: ['key'] },
-      ),
-      mcp: { ...ref('toolCall'), description: 'Call a tool of the page connector directly, for an action that has no short form, such as browser_hover.' },
+      press: object({ ...target, key: string('Key to press, for example Enter or Control+A.') }, { required: ['key'] }),
+      mcp: {
+        ...ref('toolCall'),
+        description:
+          'Call a tool of the page connector directly, for an action that has no short form, such as browser_hover.',
+      },
     },
     { minProperties: 1, maxProperties: 1, description: 'One UI action.' },
   ),
@@ -119,17 +120,27 @@ export const definitions: Record<string, Schema> = {
       response: {
         ...object(
           {
-            method: { enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], description: 'The request method. Any, when left out.' },
+            method: {
+              enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+              description: 'The request method. Any, when left out.',
+            },
             url: {
               oneOf: [
                 string('Path of the request, such as /api/checkout. Compares the path only, without the query.'),
                 object(textMatcher, { minProperties: 1 }),
               ],
-              description: 'Which request. A path compares the path only; `equals`, `contains` or `matches` work like the `url` check.',
+              description:
+                'Which request. A path compares the path only; `equals`, `contains` or `matches` work like the `url` check.',
             },
-            status: { ...ref('matcher'), description: 'The status code, such as 201, or a matcher such as { lt: 400 }.' },
+            status: {
+              ...ref('matcher'),
+              description: 'The status code, such as 201, or a matcher such as { lt: 400 }.',
+            },
             body: {
-              ...mapOf(ref('matcher'), 'Paths in the body, parsed when it is JSON, and what each must hold, as in a backend check.'),
+              ...mapOf(
+                ref('matcher'),
+                'Paths in the body, parsed when it is JSON, and what each must hold, as in a backend check.',
+              ),
             },
           },
           { required: ['url'] },
@@ -139,7 +150,8 @@ export const definitions: Record<string, Schema> = {
       },
       mcp: {
         ...ref('toolCall'),
-        description: 'Call a tool of the page connector directly. Passes when the tool succeeds, for example browser_verify_value.',
+        description:
+          'Call a tool of the page connector directly. Passes when the tool succeeds, for example browser_verify_value.',
       },
       within: { ...within, description: `${within.description} Default 5s.` },
     },
@@ -149,7 +161,10 @@ export const definitions: Record<string, Schema> = {
     {
       from: { enum: ['url', 'text', 'value', 'attribute', 'mcp'], description: 'Where to read the value.' },
       target: ref('target'),
-      call: { ...ref('toolCall'), description: 'When `from` is mcp: the tool of the page connector to read it from, such as browser_evaluate.' },
+      call: {
+        ...ref('toolCall'),
+        description: 'When `from` is mcp: the tool of the page connector to read it from, such as browser_evaluate.',
+      },
       attribute: string('Attribute name, when `from` is attribute.'),
       regex: string('Keep only the first group of this regular expression, or the whole match without a group.'),
     },
@@ -212,7 +227,10 @@ export const definitions: Record<string, Schema> = {
       object(
         {
           mcp: object(
-            { url: string('Streamable HTTP address of an MCP server.'), headers: mapOf({ type: 'string' }, 'Headers.') },
+            {
+              url: string('Streamable HTTP address of an MCP server.'),
+              headers: mapOf({ type: 'string' }, 'Headers.'),
+            },
             { required: ['url'] },
           ),
           page,
@@ -223,7 +241,8 @@ export const definitions: Record<string, Schema> = {
         {
           builtin: {
             const: 'playwright',
-            description: "Microsoft's Playwright MCP server, which drives the browser for `do`, page checks and captures.",
+            description:
+              "Microsoft's Playwright MCP server, which drives the browser for `do`, page checks and captures.",
           },
         },
         { required: ['builtin'] },
@@ -271,7 +290,10 @@ export const configSchema: Schema = {
     baseUrl: string('App under test, for example ${env.APP_URL:-http://localhost:3000}.'),
     journeys: string('Folder of the journeys, from this file. Recordings are saved here. Default: journeys.'),
     reportDir: string('Folder for the reports, from this file. Default: report.'),
-    connectors: mapOf(ref('connector'), 'MCP servers that every journey may use, for example the browser and the database.'),
+    connectors: mapOf(
+      ref('connector'),
+      'MCP servers that every journey may use, for example the browser and the database.',
+    ),
     http: object({
       port: { type: 'integer', minimum: 1, description: 'Port of `dejavu mcp --http`. Default: 3333.' },
       tokenFile: string('Where its secret token is kept, from this file. Default: .token.'),

@@ -22,7 +22,9 @@ export default function CheckoutPage() {
         body: JSON.stringify({ email: form.get('email'), cardNumber: form.get('cardNumber') }),
       })
       const body = await response.json()
-      if (!response.ok) throw new Error(body.error)
+      if (!response.ok) {
+        throw new Error(body.error)
+      }
       router.push(`/orders/${body.orderId}`)
       await refresh()
     } catch (cause) {
@@ -37,8 +39,14 @@ export default function CheckoutPage() {
       {!cart && <p>Loading cart…</p>}
       {cart && (
         <form onSubmit={placeOrder}>
-          <label>Email<input name="email" type="email" autoComplete="email" defaultValue={cart.user?.email} required /></label>
-          <label>Card number<input name="cardNumber" inputMode="numeric" autoComplete="off" required /></label>
+          <label>
+            Email
+            <input name="email" type="email" autoComplete="email" defaultValue={cart.user?.email} required />
+          </label>
+          <label>
+            Card number
+            <input name="cardNumber" inputMode="numeric" autoComplete="off" required />
+          </label>
           <p className="hint">This is a demo. Use 4242 4242 4242 4242, never a real card.</p>
           {error && <p role="alert">{error}</p>}
           <button disabled={busy}>{busy ? 'Placing order…' : 'Place order'}</button>

@@ -11,16 +11,24 @@ const PATH = /\.?([^.[\]]+)|\[(\d+)\]/y
 
 /** Reads `rows[0].status` from a value. `$` is the value itself; a missing part gives undefined. */
 export function readPath(value: unknown, path: string): unknown {
-  if (path === '$') return value
+  if (path === '$') {
+    return value
+  }
   let current = value
   PATH.lastIndex = 0
   while (PATH.lastIndex < path.length) {
     const part = PATH.exec(path)
-    if (!part) throw new Error(`"${path}" is not a valid path. Use a form like rows[0].status`)
+    if (!part) {
+      throw new Error(`"${path}" is not a valid path. Use a form like rows[0].status`)
+    }
     const key = part[1] ?? part[2]!
-    if (current === null || current === undefined) current = undefined
-    else if (key === 'length' && (Array.isArray(current) || typeof current === 'string')) current = current.length
-    else current = Object.hasOwn(Object(current), key) ? (current as Record<string, unknown>)[key] : undefined
+    if (current === null || current === undefined) {
+      current = undefined
+    } else if (key === 'length' && (Array.isArray(current) || typeof current === 'string')) {
+      current = current.length
+    } else {
+      current = Object.hasOwn(Object(current), key) ? (current as Record<string, unknown>)[key] : undefined
+    }
   }
   return current
 }
@@ -29,12 +37,16 @@ const isPlain = (value: unknown) => ['string', 'number', 'boolean'].includes(typ
 
 /** YAML, captures and SQL drivers disagree on 12 and "12", so plain values are compared as text. */
 export function isEqual(actual: unknown, expected: unknown): boolean {
-  if (isPlain(actual) && isPlain(expected)) return String(actual) === String(expected)
+  if (isPlain(actual) && isPlain(expected)) {
+    return String(actual) === String(expected)
+  }
   return isDeepStrictEqual(actual, expected)
 }
 
 function toNumber(value: unknown): number {
-  if (typeof value === 'number') return value
+  if (typeof value === 'number') {
+    return value
+  }
   return typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
 }
 
@@ -66,9 +78,7 @@ export const describeMatcher = (matcher: Matcher | Scalar): string => describeRu
 
 /** Returns what the value should have been, or null when it matches. A bare value means `equals`. */
 export function mismatch(actual: unknown, matcher: Matcher | Scalar): string | null {
-  const failed = asRules(matcher).filter(
-    ([rule, expected]) => !rules[rule as keyof Matcher](actual, expected as never),
-  )
+  const failed = asRules(matcher).filter(([rule, expected]) => !rules[rule as keyof Matcher](actual, expected as never))
   return failed.length === 0 ? null : describeRules(failed)
 }
 

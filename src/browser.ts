@@ -1,13 +1,13 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { crc32 } from 'node:zlib'
 import type { Connectors } from './connectors.js'
-import { mismatch, type Mismatch } from './match.js'
+import { type Mismatch, mismatch } from './match.js'
 import { milliseconds, poll } from './poll.js'
+import { judgeResponse, LISTEN, matchingResponses, READ, type SeenResponse, STOP } from './response.js'
 import type { Action, Capture, Matcher, Target, UiCheck } from './types.js'
-import { setTimeout as sleep } from 'node:timers/promises'
-import { LISTEN, READ, STOP, judgeResponse, matchingResponses, type SeenResponse } from './response.js'
-import { ACTION_TIMEOUT, UI_CHECK_TIMEOUT, describeTarget, describeUiCheck } from './ui.js'
+import { ACTION_TIMEOUT, describeTarget, describeUiCheck, UI_CHECK_TIMEOUT } from './ui.js'
 
 const q = (text: string | number) => JSON.stringify(String(text))
 
@@ -24,21 +24,37 @@ export function locatorCode(target: Target, root = ''): string {
   if (role) {
     const options = [name !== undefined && `name: ${q(name)}`, exact && 'exact: true'].filter(Boolean)
     code = `${from}getByRole(${q(role)}${options.length ? `, { ${options.join(', ')} }` : ''})`
-  } else if (label) code = `${from}getByLabel(${q(label)}${exactly})`
-  else if (testId) code = `${from}getByTestId(${q(testId)})`
-  else if (text) code = `${from}getByText(${q(text)}${exactly})`
-  else code = `${from}locator(${q(css!)})`
-  if (hasText) code += `.filter({ hasText: ${q(hasText)} })`
-  if (nth !== undefined) code += `.nth(${Math.trunc(nth)})`
+  } else if (label) {
+    code = `${from}getByLabel(${q(label)}${exactly})`
+  } else if (testId) {
+    code = `${from}getByTestId(${q(testId)})`
+  } else if (text) {
+    code = `${from}getByText(${q(text)}${exactly})`
+  } else {
+    code = `${from}locator(${q(css!)})`
+  }
+  if (hasText) {
+    code += `.filter({ hasText: ${q(hasText)} })`
+  }
+  if (nth !== undefined) {
+    code += `.nth(${Math.trunc(nth)})`
+  }
   return within ? locatorCode(within, code) : code
 }
 
+/** The text of a tool's answer, or the whole answer as JSON when it has none. */
+const textOf = (answer: unknown): string =>
+  answer && typeof answer === 'object' && 'text' in answer
+    ? String((answer as { text: unknown }).text)
+    : JSON.stringify(answer)
+
 /** Reads the value of a "### Result" section in a Playwright MCP answer. */
 export function resultOf(answer: unknown): unknown {
-  const text =
-    answer && typeof answer === 'object' && 'text' in answer ? String((answer as { text: unknown }).text) : JSON.stringify(answer)
+  const text = textOf(answer)
   const found = /### Result\n([\s\S]*?)(?:\n### |$)/.exec(text)
-  if (!found) throw new Error(`Playwright MCP gave no result: ${text.slice(0, 200)}`)
+  if (!found) {
+    throw new Error(`Playwright MCP gave no result: ${text.slice(0, 200)}`)
+  }
   try {
     return JSON.parse(found[1]!)
   } catch {
@@ -55,17 +71,25 @@ type Observation = { count: number } | { texts: string[] } | { url: string }
 /** The code that reads what a check needs from the page. The comparison happens here, not in the browser. */
 function observeCode(check: UiCheck): string {
   const target = check.visible ?? check.hidden ?? check.count ?? check.text
-  if (!target) return 'async (page) => ({ url: page.url() })'
+  if (!target) {
+    return 'async (page) => ({ url: page.url() })'
+  }
   const visible = `${locatorCode(target, 'page')}.filter({ visible: true })`
-  if (check.text) return `async (page) => ({ texts: await ${visible}.allInnerTexts() })`
+  if (check.text) {
+    return `async (page) => ({ texts: await ${visible}.allInnerTexts() })`
+  }
   return `async (page) => ({ count: await ${visible}.count() })`
 }
 
 function judge(check: UiCheck, seen: Observation): Omit<Mismatch, 'path'> | null {
   if ('count' in seen) {
     const { count } = seen
-    if (check.visible) return count > 0 ? null : { expected: 'visible', actual: 'not visible' }
-    if (check.hidden) return count === 0 ? null : { expected: 'hidden', actual: `${count} visible` }
+    if (check.visible) {
+      return count > 0 ? null : { expected: 'visible', actual: 'not visible' }
+    }
+    if (check.hidden) {
+      return count === 0 ? null : { expected: 'hidden', actual: `${count} visible` }
+    }
     const { equals, min, max } = check.count!
     const wrong = [
       equals !== undefined && count !== equals && `equals ${equals}`,
@@ -75,7 +99,9 @@ function judge(check: UiCheck, seen: Observation): Omit<Mismatch, 'path'> | null
     return wrong.length ? { expected: wrong.join(' and '), actual: count } : null
   }
   if ('texts' in seen) {
-    if (seen.texts.length !== 1) return { expected: 'one visible element', actual: `${seen.texts.length} visible` }
+    if (seen.texts.length !== 1) {
+      return { expected: 'one visible element', actual: `${seen.texts.length} visible` }
+    }
     const actual = tidy(seen.texts[0]!)
     const expected = mismatch(actual, pick(check.text!))
     return expected === null ? null : { expected, actual }
@@ -85,7 +111,8 @@ function judge(check: UiCheck, seen: Observation): Omit<Mismatch, 'path'> | null
   const pathOnly = typeof matcher.equals === 'string' && matcher.equals.startsWith('/')
   const expected =
     [
-      matcher.equals !== undefined && mismatch(pathOnly ? url.pathname + url.search : url.href, { equals: matcher.equals }),
+      matcher.equals !== undefined &&
+        mismatch(pathOnly ? url.pathname + url.search : url.href, { equals: matcher.equals }),
       mismatch(url.href, pick({ ...matcher, equals: undefined })),
     ]
       .filter(Boolean)
@@ -94,11 +121,17 @@ function judge(check: UiCheck, seen: Observation): Omit<Mismatch, 'path'> | null
 }
 
 function captureCode(capture: Capture): string {
-  if (capture.from === 'url') return 'async (page) => page.url()'
+  if (capture.from === 'url') {
+    return 'async (page) => page.url()'
+  }
   const locator = locatorCode(capture.target!, 'page')
   const timeout = `{ timeout: ${UI_CHECK_TIMEOUT} }`
-  if (capture.from === 'text') return `async (page) => await ${locator}.innerText(${timeout})`
-  if (capture.from === 'value') return `async (page) => await ${locator}.inputValue(${timeout})`
+  if (capture.from === 'text') {
+    return `async (page) => await ${locator}.innerText(${timeout})`
+  }
+  if (capture.from === 'value') {
+    return `async (page) => await ${locator}.inputValue(${timeout})`
+  }
   return `async (page) => await ${locator}.getAttribute(${q(capture.attribute!)}, ${timeout})`
 }
 
@@ -116,7 +149,8 @@ export const errorLine = (error: Error) => {
 const POINTER_STYLE = {
   title: 'display: none',
   highlight: 'outline: 3px solid #e5484d; outline-offset: 2px; border-radius: 4px; background: rgba(229, 72, 77, 0.08)',
-  point: 'width: 28px; height: 28px; border: 3px solid #e5484d; border-radius: 50%; background: rgba(229, 72, 77, 0.25)',
+  point:
+    'width: 28px; height: 28px; border: 3px solid #e5484d; border-radius: 50%; background: rgba(229, 72, 77, 0.25)',
 }
 
 export class Browser {
@@ -147,7 +181,9 @@ export class Browser {
         return await this.#act(action, baseUrl)
       } catch (error) {
         const missing = /does not match any elements/.test((error as Error).message)
-        if (!missing || Date.now() - started > ACTION_TIMEOUT) throw new Error(errorLine(error as Error))
+        if (!missing || Date.now() - started > ACTION_TIMEOUT) {
+          throw new Error(errorLine(error as Error))
+        }
         await sleep(100)
       }
     }
@@ -155,19 +191,24 @@ export class Browser {
 
   async #act(action: Action, baseUrl: string): Promise<void> {
     const about = (target: Target) => ({ element: describeTarget(target), target: locatorCode(target) })
-    if (action.mcp) await this.connectors.call(action.mcp)
-    else if (action.goto !== undefined) {
+    if (action.mcp) {
+      await this.connectors.call(action.mcp)
+    } else if (action.goto !== undefined) {
       await this.call('browser_navigate', { url: new URL(action.goto, baseUrl).href })
       await this.#showPointer()
-    }
-    else if (action.click) await this.call('browser_click', about(action.click))
-    else if (action.fill) await this.call('browser_type', { ...about(action.fill), text: String(action.fill.value) })
-    else if (action.select)
+    } else if (action.click) {
+      await this.call('browser_click', about(action.click))
+    } else if (action.fill) {
+      await this.call('browser_type', { ...about(action.fill), text: String(action.fill.value) })
+    } else if (action.select) {
       await this.call('browser_select_option', { ...about(action.select), values: [String(action.select.value)] })
-    else if (action.press) {
+    } else if (action.press) {
       const { key, ...target } = action.press
-      if (!Object.keys(target).length) await this.call('browser_press_key', { key })
-      else await this.run(`async (page) => { await ${locatorCode(target, 'page')}.press(${q(key)}); return true }`)
+      if (Object.keys(target).length) {
+        await this.run(`async (page) => { await ${locatorCode(target, 'page')}.press(${q(key)}); return true }`)
+      } else {
+        await this.call('browser_press_key', { key })
+      }
     }
   }
 
@@ -196,9 +237,16 @@ export class Browser {
           return [{ path: describeUiCheck(check), expected: 'a readable page', actual: errorLine(error as Error) }]
         }
       }
-      const { value, ...rest } = await poll(attempt, (found) => !found.length, milliseconds(check.within, UI_CHECK_TIMEOUT), 100)
+      const { value, ...rest } = await poll(
+        attempt,
+        (found) => !found.length,
+        milliseconds(check.within, UI_CHECK_TIMEOUT),
+        100,
+      )
       // A failure shows the response it is about, the last one to this request, so that the cause can be seen.
-      const last = value.length ? matchingResponses(response, (await this.responses().catch(() => null)) ?? []).at(-1) : undefined
+      const last = value.length
+        ? matchingResponses(response, (await this.responses().catch(() => null)) ?? []).at(-1)
+        : undefined
       return { mismatches: value, ...(last && { response: last }), ...rest }
     }
     const attempt = async (): Promise<Omit<Mismatch, 'path'> | null> => {
@@ -213,27 +261,33 @@ export class Browser {
         return { expected: check.mcp ? 'the tool succeeds' : 'a readable page', actual: errorLine(error as Error) }
       }
     }
-    const { value, ...rest } = await poll(attempt, (found) => found === null, milliseconds(check.within, UI_CHECK_TIMEOUT), 100)
+    const { value, ...rest } = await poll(
+      attempt,
+      (found) => found === null,
+      milliseconds(check.within, UI_CHECK_TIMEOUT),
+      100,
+    )
     return { mismatches: value ? [{ path: describeUiCheck(check), ...value }] : [], ...rest }
   }
 
   /** Retries like a page check, because the value may only appear once the page has reacted to an action. */
   async capture(capture: Capture): Promise<string> {
     const once = async (): Promise<string> => {
-      const answer = capture.from === 'mcp' ? await this.connectors.call(capture.call!) : await this.run(captureCode(capture))
       const value =
         capture.from === 'mcp'
-          ? answer && typeof answer === 'object' && 'text' in answer
-            ? String((answer as { text: unknown }).text)
-            : JSON.stringify(answer)
-          : answer === null || answer === undefined
-            ? ''
-            : String(answer)
+          ? textOf(await this.connectors.call(capture.call!))
+          : String((await this.run(captureCode(capture))) ?? '')
       const shown = capture.from === 'text' ? tidy(value) : value
-      if (!shown) throw new Error(`Nothing to capture from ${capture.target ? describeTarget(capture.target) : 'the page'}`)
-      if (!capture.regex) return shown
+      if (!shown) {
+        throw new Error(`Nothing to capture from ${capture.target ? describeTarget(capture.target) : 'the page'}`)
+      }
+      if (!capture.regex) {
+        return shown
+      }
       const match = new RegExp(capture.regex).exec(shown)
-      if (!match) throw new Error(`"${shown.slice(0, 200)}" does not match ${capture.regex}`)
+      if (!match) {
+        throw new Error(`"${shown.slice(0, 200)}" does not match ${capture.regex}`)
+      }
       return match[1] ?? match[0]
     }
     const attempt = () =>
@@ -242,7 +296,9 @@ export class Browser {
         (error: Error) => ({ error }),
       )
     const { value: outcome } = await poll(attempt, (found) => 'value' in found, UI_CHECK_TIMEOUT, 100)
-    if ('error' in outcome) throw new Error(errorLine(outcome.error))
+    if ('error' in outcome) {
+      throw new Error(errorLine(outcome.error))
+    }
     return outcome.value
   }
 
@@ -277,12 +333,16 @@ export class Browser {
   }
 
   async #showPointer(): Promise<void> {
-    if (!this.#pointer || this.#pointer.shown) return
+    if (!this.#pointer || this.#pointer.shown) {
+      return
+    }
     this.#pointer.shown = true
     // Only for whoever watches, so never a reason to fail.
-    await this.call('browser_video_show_actions', { duration: this.#pointer.duration, cursor: 'pointer', style: POINTER_STYLE }).catch(
-      () => {},
-    )
+    await this.call('browser_video_show_actions', {
+      duration: this.#pointer.duration,
+      cursor: 'pointer',
+      style: POINTER_STYLE,
+    }).catch(() => {})
   }
 
   async startTrace(): Promise<void> {
@@ -292,17 +352,26 @@ export class Browser {
   /** Stops the trace and packs it as a trace.zip, which `npx playwright show-trace` opens. */
   async stopTrace(zip: string): Promise<string | undefined> {
     const answer = await this.call('browser_stop_tracing')
-    const text = answer && typeof answer === 'object' && 'text' in answer ? String((answer as { text: unknown }).text) : ''
+    const text =
+      answer && typeof answer === 'object' && 'text' in answer ? String((answer as { text: unknown }).text) : ''
     const trace = /\[Trace\]\(([^)]+\.trace)\)/.exec(text)?.[1]
-    if (!trace) return undefined
+    if (!trace) {
+      return undefined
+    }
     const file = resolve(trace)
     const base = file.slice(0, -'.trace'.length)
     const resources = join(file, '..', 'resources')
     const entries: [string, Buffer][] = [['trace.trace', readFileSync(file)]]
-    for (const extra of ['network', 'stacks'])
-      if (existsSync(`${base}.${extra}`)) entries.push([`trace.${extra}`, readFileSync(`${base}.${extra}`)])
-    if (existsSync(resources))
-      for (const name of readdirSync(resources)) entries.push([`resources/${name}`, readFileSync(join(resources, name))])
+    for (const extra of ['network', 'stacks']) {
+      if (existsSync(`${base}.${extra}`)) {
+        entries.push([`trace.${extra}`, readFileSync(`${base}.${extra}`)])
+      }
+    }
+    if (existsSync(resources)) {
+      for (const name of readdirSync(resources)) {
+        entries.push([`resources/${name}`, readFileSync(join(resources, name))])
+      }
+    }
     writeFileSync(zip, storedZip(entries))
     return zip
   }

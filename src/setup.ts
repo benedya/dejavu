@@ -18,8 +18,9 @@ export function init(root: string, { baseUrl, journeys }: { baseUrl: string; jou
   const shown = (path: string) => posix(relative(root, path))
 
   const config = join(root, CONFIG_FILE)
-  if (existsSync(config)) done.push(`${CONFIG_FILE} already exists, left as it is`)
-  else {
+  if (existsSync(config)) {
+    done.push(`${CONFIG_FILE} already exists, left as it is`)
+  } else {
     writeFileSync(
       config,
       [

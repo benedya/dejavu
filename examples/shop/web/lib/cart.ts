@@ -21,8 +21,8 @@ export interface Cart {
 }
 
 /** The signed-in user's cart, or else the guest cart in the cookie. */
-export async function currentCartId(user?: User | null): Promise<string | null> {
-  user = user === undefined ? await currentUser() : user
+export async function currentCartId(forUser?: User | null): Promise<string | null> {
+  const user = forUser === undefined ? await currentUser() : forUser
   if (user) {
     const { rows } = await pool.query<{ id: string }>('select id from carts where user_id = $1', [user.id])
     return rows[0]?.id ?? null
@@ -48,7 +48,9 @@ export async function ensureCartId(): Promise<string> {
 
 export async function loadCart(id: string | null): Promise<Cart> {
   const user = await currentUser()
-  if (!id) return { id, items: [], count: 0, totalCents: 0, user }
+  if (!id) {
+    return { id, items: [], count: 0, totalCents: 0, user }
+  }
   const { rows } = await pool.query<CartItem>(
     `select p.id as "productId", p.name, i.quantity, p.price_cents as "priceCents"
        from cart_items i join products p on p.id = i.product_id

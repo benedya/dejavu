@@ -13,7 +13,9 @@ export interface ToolDefinition {
 
 /** A refused connection arrives as an AggregateError without a message: one error per address tried. */
 function messageOf(error: unknown): string {
-  if (error instanceof AggregateError) return error.errors.map(messageOf).join('; ')
+  if (error instanceof AggregateError) {
+    return error.errors.map(messageOf).join('; ')
+  }
   return (error as Error).message || String(error)
 }
 
@@ -25,7 +27,10 @@ export function defineServer(
   tools: ToolDefinition[],
   options: { instructions?: string; close?: () => Promise<unknown> } = {},
 ): Server {
-  const server = new Server({ name, version: VERSION }, { capabilities: { tools: {} }, instructions: options.instructions })
+  const server = new Server(
+    { name, version: VERSION },
+    { capabilities: { tools: {} }, instructions: options.instructions },
+  )
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: tools.map((tool) => ({
       name: tool.name,
@@ -37,9 +42,13 @@ export function defineServer(
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     const tool = tools.find((candidate) => candidate.name === params.name)
     try {
-      if (!tool) throw new Error(`There is no tool named ${params.name}`)
+      if (!tool) {
+        throw new Error(`There is no tool named ${params.name}`)
+      }
       const result = await tool.run(params.arguments ?? {})
-      if (typeof result === 'string') return { content: [{ type: 'text', text: result }] }
+      if (typeof result === 'string') {
+        return { content: [{ type: 'text', text: result }] }
+      }
       // Dates and similar become JSON here, so in-process and remote connectors return the same values.
       const text = JSON.stringify(result, null, 2)
       return { content: [{ type: 'text', text }], structuredContent: JSON.parse(text) }
@@ -47,6 +56,8 @@ export function defineServer(
       return { isError: true, content: [{ type: 'text', text: messageOf(error) }] }
     }
   })
-  if (options.close) server.onclose = () => void options.close!().catch(() => {})
+  if (options.close) {
+    server.onclose = () => void options.close!().catch(() => {})
+  }
   return server
 }

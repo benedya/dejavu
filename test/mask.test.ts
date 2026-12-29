@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { storedZip } from '../src/browser.js'
-import { maskFiles, masker, readZip, secretsFor } from '../src/mask.js'
+import { masker, maskFiles, readZip, secretsFor } from '../src/mask.js'
 import { assertAllowed } from '../src/remote.js'
 import type { Journey } from '../src/types.js'
 
@@ -52,14 +52,21 @@ describe('what is secret', () => {
       },
     ],
   } as unknown as Journey
-  const env = { APP_URL: 'http://localhost:3000', BUYER_EMAIL: 'ada@shop.test', BUYER_PASSWORD: 'pw-1234', COUPON: 'WELCOME10' }
+  const env = {
+    APP_URL: 'http://localhost:3000',
+    BUYER_EMAIL: 'ada@shop.test',
+    BUYER_PASSWORD: 'pw-1234',
+    COUPON: 'WELCOME10',
+  }
 
   it('hides what a journey types and what dejavu/.env holds, but not addresses', () => {
     expect(secretsFor(journey, ['COUPON'], env).sort()).toEqual(['WELCOME10', 'ada@shop.test', 'pw-1234'])
   })
 
   it('lets a journey from the side panel use only the names in dejavu/.env', () => {
-    expect(() => assertAllowed(journey, ['BUYER_EMAIL', 'BUYER_PASSWORD'])).toThrow('${env.APP_URL} is not allowed here')
+    expect(() => assertAllowed(journey, ['BUYER_EMAIL', 'BUYER_PASSWORD'])).toThrow(
+      '${env.APP_URL} is not allowed here',
+    )
     const signIn = { name: 'J', steps: [{ ...journey.steps[0]!, do: journey.steps[0]!.do!.slice(1) }] } as Journey
     expect(() => assertAllowed(signIn, ['BUYER_EMAIL', 'BUYER_PASSWORD'])).not.toThrow()
   })

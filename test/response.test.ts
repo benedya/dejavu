@@ -8,7 +8,9 @@ const seen: SeenResponse[] = [
 ]
 
 test('passes when any matching response fits', () => {
-  expect(judgeResponse({ method: 'POST', url: '/api/checkout', status: 201, body: { 'order.status': 'confirmed' } }, seen)).toEqual([])
+  expect(
+    judgeResponse({ method: 'POST', url: '/api/checkout', status: 201, body: { 'order.status': 'confirmed' } }, seen),
+  ).toEqual([])
   expect(judgeResponse({ url: '/api/cart' }, seen)).toEqual([])
   expect(judgeResponse({ method: 'get', url: { contains: 'x=1' }, status: { lt: 400 } }, seen)).toEqual([])
 })
@@ -31,10 +33,19 @@ test('says when no such request was sent, and what was', () => {
 })
 
 test('shows the response of a failure readably, without secret-looking values, and cut when long', () => {
-  const text = formatResponse({ method: 'POST', url: 'http://app.test/api/session?x=1', status: 200, body: { user: { email: 'a@b.test', token: 'abc' }, items: [{ password: 'p' }] } })
+  const text = formatResponse({
+    method: 'POST',
+    url: 'http://app.test/api/session?x=1',
+    status: 200,
+    body: { user: { email: 'a@b.test', token: 'abc' }, items: [{ password: 'p' }] },
+  })
   expect(text).toBe(
     'POST /api/session?x=1 200\n{\n  "user": {\n    "email": "a@b.test",\n    "token": "***"\n  },\n  "items": [\n    {\n      "password": "***"\n    }\n  ]\n}',
   )
-  expect(formatResponse({ method: 'GET', url: 'http://app.test/', status: 204, body: null })).toBe('GET / 204\n(no body)')
-  expect(formatResponse({ method: 'GET', url: 'http://app.test/', status: 200, body: 'x'.repeat(2500) })).toContain('… cut, 2,500 characters in all')
+  expect(formatResponse({ method: 'GET', url: 'http://app.test/', status: 204, body: null })).toBe(
+    'GET / 204\n(no body)',
+  )
+  expect(formatResponse({ method: 'GET', url: 'http://app.test/', status: 200, body: 'x'.repeat(2500) })).toContain(
+    '… cut, 2,500 characters in all',
+  )
 })

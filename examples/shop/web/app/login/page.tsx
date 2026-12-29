@@ -21,7 +21,9 @@ export default function LoginPage() {
         body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
       })
       const body = await response.json()
-      if (!response.ok) throw new Error(body.error)
+      if (!response.ok) {
+        throw new Error(body.error)
+      }
       await refresh()
       router.push('/catalog')
     } catch (cause) {
@@ -34,8 +36,14 @@ export default function LoginPage() {
     <>
       <h1>Sign in</h1>
       <form onSubmit={signIn}>
-        <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-        <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+        <label>
+          Email
+          <input name="email" type="email" autoComplete="username" required />
+        </label>
+        <label>
+          Password
+          <input name="password" type="password" autoComplete="current-password" required />
+        </label>
         {error && <p role="alert">{error}</p>}
         <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="hint">Demo users are listed in the shop's README.</p>

@@ -11,9 +11,13 @@ const COUNTING = /:nth-(last-)?(child|of-type)/
 
 /** Every `css` and `testId` in a journey, or a part of one, that would not find the same element again. */
 export function unstableLocators(value: unknown): string[] {
-  if (!value || typeof value !== 'object') return []
+  if (!value || typeof value !== 'object') {
+    return []
+  }
   return Object.entries(value).flatMap(([key, item]) => {
-    if (typeof item !== 'string' || (key !== 'css' && key !== 'testId')) return unstableLocators(item)
+    if (typeof item !== 'string' || (key !== 'css' && key !== 'testId')) {
+      return unstableLocators(item)
+    }
     const literal = item.replace(/\$\{[^}]*\}/g, '')
     const reason =
       GENERATED.find(([pattern]) => pattern.test(literal))?.[1] ??
@@ -24,9 +28,10 @@ export function unstableLocators(value: unknown): string[] {
 
 export function assertStable(value: unknown): void {
   const found = unstableLocators(value)
-  if (found.length)
+  if (found.length) {
     throw new Error(
       `Not recorded, because the replay may not find this element again: ${found.join('; ')}. ` +
         'Use a role and name, a label, or add a data-testid to the element',
     )
+  }
 }

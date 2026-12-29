@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { parseEnv } from 'node:util'
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv'
-import { LineCounter, isNode, parseDocument } from 'yaml'
+import { isNode, LineCounter, parseDocument } from 'yaml'
+import { CONFIG_FILE, type Config, type ConfigFile, ENV_NAME, findConfigFile, resolveConfig } from './config.js'
 import { references } from './interpolate.js'
-import { CONFIG_FILE, ENV_NAME, findConfigFile, resolveConfig, type Config, type ConfigFile } from './config.js'
 import { configSchema, definitions, journeySchema } from './schema.js'
 import { isPageConnector, type Journey, type Step } from './types.js'
 
@@ -55,8 +55,13 @@ function describe(error: ErrorObject, root: unknown): Problem {
     case 'anyOf':
       return { path, message: 'does not have a valid form' }
     case 'enum': {
-      const value = path.reduce<unknown>((at, part) => (at as Record<string | number, unknown> | undefined)?.[part], root)
-      if (path.at(-1) === 'builtin' && typeof value === 'string' && REMOVED[value]) return { path, message: REMOVED[value] }
+      const value = path.reduce<unknown>(
+        (at, part) => (at as Record<string | number, unknown> | undefined)?.[part],
+        root,
+      )
+      if (path.at(-1) === 'builtin' && typeof value === 'string' && REMOVED[value]) {
+        return { path, message: REMOVED[value] }
+      }
       return { path, message: `must be one of ${(params.allowedValues as unknown[]).join(', ')}` }
     }
     default:
@@ -65,7 +70,9 @@ function describe(error: ErrorObject, root: unknown): Problem {
 }
 
 function schemaProblems(validate: ValidateFunction, value: unknown): Problem[] {
-  if (validate(value)) return []
+  if (validate(value)) {
+    return []
+  }
   const errors = validate.errors!
   return errors
     .filter(
@@ -74,7 +81,7 @@ function schemaProblems(validate: ValidateFunction, value: unknown): Problem[] {
         !/\/oneOf\/\d+\//.test(error.schemaPath) &&
         // "does not have a valid form" adds nothing once a deeper error says why.
         (error.keyword !== 'anyOf' ||
-          !errors.some((other) => other !== error && other.instancePath.startsWith(error.instancePath + '/'))) &&
+          !errors.some((other) => other !== error && other.instancePath.startsWith(`${error.instancePath}/`))) &&
         // A missing new field is explained by the old one, which says it was renamed.
         !(
           error.keyword === 'required' &&
@@ -90,7 +97,9 @@ function schemaProblems(validate: ValidateFunction, value: unknown): Problem[] {
     .filter((problem, _, all) => {
       // A removed built-in says what to use instead. The other ways the entry does not fit add nothing.
       const removed = all.find((other) => Object.values(REMOVED).includes(other.message))
-      if (!removed || problem === removed) return true
+      if (!removed || problem === removed) {
+        return true
+      }
       const entry = String(removed.path.slice(0, -1))
       return !(String(problem.path) === entry || String(problem.path).startsWith(`${entry},`))
     })
@@ -106,8 +115,9 @@ export function assertValid(definition: string, value: unknown): void {
   const id = `#${definition}`
   const validate = ajv.getSchema(id) ?? ajv.compile({ $id: id, $ref: `#/definitions/${definition}`, definitions })
   const problems = schemaProblems(validate, value)
-  if (problems.length)
+  if (problems.length) {
     throw new Error(problems.map(({ path, message }) => `${formatPath(path) || definition}: ${message}`).join('\n'))
+  }
 }
 
 /** Rules that a JSON Schema cannot express: names that must exist, and variables used before they are set. */
@@ -120,33 +130,48 @@ export function semanticProblems(journey: Journey): Problem[] {
     const add = (message: string) => problems.push({ path, message })
     try {
       for (const { space, key } of references(value)) {
-        if (!allowed.includes(space)) add(`\${${space}.${key}} cannot be used here`)
-        else if (space === 'run' && key !== 'id') add(`\${run.${key}} does not exist. Only run.id does`)
-        else if (space === 'vars' && !vars.has(key)) add(`\${vars.${key}} is not defined in vars before this point`)
-        else if (space === 'captured' && !captured.has(key)) add(`\${captured.${key}} is not captured before this point`)
+        if (!allowed.includes(space)) {
+          add(`\${${space}.${key}} cannot be used here`)
+        } else if (space === 'run' && key !== 'id') {
+          add(`\${run.${key}} does not exist. Only run.id does`)
+        } else if (space === 'vars' && !vars.has(key)) {
+          add(`\${vars.${key}} is not defined in vars before this point`)
+        } else if (space === 'captured' && !captured.has(key)) {
+          add(`\${captured.${key}} is not captured before this point`)
+        }
       }
     } catch (error) {
       add((error as Error).message)
     }
   }
   const checkConnector = (name: string, path: Problem['path']) => {
-    if (!Object.hasOwn(journey.connectors ?? {}, name))
+    if (!Object.hasOwn(journey.connectors ?? {}, name)) {
       problems.push({ path: [...path, 'connector'], message: `"${name}" is not listed in connectors` })
+    }
   }
   const pages = Object.entries(journey.connectors ?? {}).filter(([, connector]) => isPageConnector(connector))
-  if (pages.length > 1)
-    problems.push({ path: ['connectors'], message: `has ${pages.length} page connectors (${pages.map(([name]) => name).join(', ')}). Keep one` })
+  if (pages.length > 1) {
+    problems.push({
+      path: ['connectors'],
+      message: `has ${pages.length} page connectors (${pages.map(([name]) => name).join(', ')}). Keep one`,
+    })
+  }
   // Actions, page checks and captures all go through the page connector, so a journey that has them needs one.
   const checkPage = (path: Problem['path'], direct?: string) => {
-    if (direct !== undefined) {
+    if (direct === undefined) {
+      needsPage = true
+    } else {
       checkConnector(direct, path)
-      if (pages.length && !pages.some(([name]) => name === direct))
+      if (pages.length && !pages.some(([name]) => name === direct)) {
         problems.push({ path: [...path, 'connector'], message: `"${direct}" is not the page connector` })
-    } else needsPage = true
+      }
+    }
   }
   let needsPage = false
   const checkRegex = (pattern: string | undefined, path: Problem['path']) => {
-    if (pattern === undefined) return
+    if (pattern === undefined) {
+      return
+    }
     try {
       new RegExp(pattern.replace(/\$\{[^}]*\}/g, 'x'))
     } catch (error) {
@@ -155,8 +180,15 @@ export function semanticProblems(journey: Journey): Problem[] {
   }
 
   const checkStep = (step: Step, path: Problem['path']) => {
-    if (!step.call?.length && !step.do?.length && !step.expect?.ui?.length && !step.expect?.backend?.length && !step.capture)
+    if (
+      !step.call?.length &&
+      !step.do?.length &&
+      !step.expect?.ui?.length &&
+      !step.expect?.backend?.length &&
+      !step.capture
+    ) {
       problems.push({ path, message: 'does nothing. Add do, expect or capture' })
+    }
     step.call?.forEach((call, index) => {
       checkConnector(call.connector, [...path, 'call', index])
       checkReferences(call, [...path, 'call', index])
@@ -171,8 +203,9 @@ export function semanticProblems(journey: Journey): Problem[] {
       checkPage(at, check.mcp?.connector)
       for (const kind of ['text', 'count'] as const) {
         const rules = kind === 'text' ? ['equals', 'contains', 'matches'] : ['equals', 'min', 'max']
-        if (check[kind] && !rules.some((rule) => rule in check[kind]!))
+        if (check[kind] && !rules.some((rule) => rule in check[kind]!)) {
           problems.push({ path: [...at, kind], message: `needs ${rules.join(', ')}, or several of them` })
+        }
       }
       checkRegex(check.text?.matches, [...at, 'text', 'matches'])
       checkRegex(check.url?.matches, [...at, 'url', 'matches'])
@@ -182,20 +215,34 @@ export function semanticProblems(journey: Journey): Problem[] {
       checkReferences(capture, at)
       checkRegex(capture.regex, [...at, 'regex'])
       if (capture.from === 'mcp') {
-        if (capture.call) checkPage([...at, 'call'], capture.call.connector)
-        else problems.push({ path: at, message: 'needs a call' })
-      } else if (capture.from !== 'url' && !capture.target) problems.push({ path: at, message: 'needs a target' })
-      if (capture.from !== 'mcp') checkPage(at)
-      if (capture.from === 'attribute' && !capture.attribute) problems.push({ path: at, message: 'needs an attribute' })
+        if (capture.call) {
+          checkPage([...at, 'call'], capture.call.connector)
+        } else {
+          problems.push({ path: at, message: 'needs a call' })
+        }
+      } else if (capture.from !== 'url' && !capture.target) {
+        problems.push({ path: at, message: 'needs a target' })
+      }
+      if (capture.from !== 'mcp') {
+        checkPage(at)
+      }
+      if (capture.from === 'attribute' && !capture.attribute) {
+        problems.push({ path: at, message: 'needs an attribute' })
+      }
       captured.add(name)
     }
     step.expect?.backend?.forEach((check, index) => {
       const at = [...path, 'expect', 'backend', index]
       checkConnector(check.connector, at)
       checkReferences({ args: check.args, expect: check.expect }, at)
-      for (const [field, matcher] of Object.entries(check.expect))
-        if (matcher && typeof matcher === 'object') checkRegex(matcher.matches, [...at, 'expect', field, 'matches'])
-      for (const name of Object.keys(check.capture ?? {})) captured.add(name)
+      for (const [field, matcher] of Object.entries(check.expect)) {
+        if (matcher && typeof matcher === 'object') {
+          checkRegex(matcher.matches, [...at, 'expect', field, 'matches'])
+        }
+      }
+      for (const name of Object.keys(check.capture ?? {})) {
+        captured.add(name)
+      }
     })
   }
 
@@ -205,48 +252,67 @@ export function semanticProblems(journey: Journey): Problem[] {
     checkReferences(value, ['vars', name], ['env', 'run', 'vars'])
     vars.add(name)
   }
-  for (const phase of ['setup', 'steps', 'teardown'] as const)
+  for (const phase of ['setup', 'steps', 'teardown'] as const) {
     journey[phase]?.forEach((step, index) => checkStep(step, [phase, index]))
-  if (needsPage && !pages.length)
+  }
+  if (needsPage && !pages.length) {
     problems.unshift({
       path: journey.connectors ? ['connectors'] : [],
       message:
         'needs a page connector, because Dejavu acts on the page through Playwright MCP. Add one, for example: connectors: { browser: { builtin: playwright } }',
     })
+  }
   return problems
 }
 
 /** ${env.X} without a default and without a value. Checked before a run, not while validating. */
 export function missingEnv(journey: Journey, env: NodeJS.ProcessEnv): string[] {
-  const missing = references(journey).filter(({ space, key, fallback }) => space === 'env' && fallback === undefined && !env[key])
+  const missing = references(journey).filter(
+    ({ space, key, fallback }) => space === 'env' && fallback === undefined && !env[key],
+  )
   return [...new Set(missing.map(({ key }) => key))]
 }
 
 const formatPath = (path: Problem['path']) =>
-  path.reduce<string>((text, part) => text + (typeof part === 'number' ? `[${part}]` : text ? `.${part}` : part), '')
+  path.reduce<string>((text, part) => {
+    if (typeof part === 'number') {
+      return `${text}[${part}]`
+    }
+    return text ? `${text}.${part}` : part
+  }, '')
 
 /** What a journey takes from the app's config when it does not say it itself. */
 export type Defaults = Pick<Config, 'baseUrl' | 'connectors'>
 
 /** A journey's own connectors come on top of the config's, and one with the same name replaces it. */
 export function applyDefaults(journey: Journey, defaults?: Defaults): Journey {
-  if (!defaults) return journey
+  if (!defaults) {
+    return journey
+  }
   const connectors = { ...defaults.connectors, ...journey.connectors }
   const baseUrl = journey.baseUrl ?? defaults.baseUrl
-  return { ...journey, ...(baseUrl !== undefined && { baseUrl }), ...(Object.keys(connectors).length && { connectors }) }
+  return {
+    ...journey,
+    ...(baseUrl !== undefined && { baseUrl }),
+    ...(Object.keys(connectors).length && { connectors }),
+  }
 }
 
 function parseYaml<T>(text: string, file: string, check: (value: T) => Problem[]): T {
   const lines = new LineCounter()
   const document = parseDocument(text, { lineCounter: lines })
-  if (document.errors.length) throw new InvalidJourney(document.errors.map((error) => `${file}: ${error.message}`))
+  if (document.errors.length) {
+    throw new InvalidJourney(document.errors.map((error) => `${file}: ${error.message}`))
+  }
   const value = document.toJS() as T
   const problems = check(value)
   if (problems.length) {
     const locate = (path: Problem['path']): string => {
       for (let length = path.length; length > 0; length--) {
         const node = document.getIn(path.slice(0, length), true)
-        if (isNode(node) && node.range) return `:${lines.linePos(node.range[0]).line}`
+        if (isNode(node) && node.range) {
+          return `:${lines.linePos(node.range[0]).line}`
+        }
       }
       return ''
     }
@@ -265,10 +331,13 @@ export function parseJourney(text: string, file: string, defaults?: Defaults): J
   let journey: Journey | undefined
   parseYaml<Journey>(text, file, (raw) => {
     const invalid = schemaProblems(validateJourney, raw)
-    if (invalid.length) return invalid
+    if (invalid.length) {
+      return invalid
+    }
     journey = applyDefaults(raw, defaults)
-    if (journey.baseUrl === undefined)
+    if (journey.baseUrl === undefined) {
       return [{ path: [], message: `needs baseUrl, here or in ${CONFIG_FILE}` }]
+    }
     return semanticProblems(journey)
   })
   return journey!
@@ -277,9 +346,15 @@ export function parseJourney(text: string, file: string, defaults?: Defaults): J
 /** Loads the app's dejavu/.env into the environment, without replacing what is set there. Returns its names. */
 function loadEnvFile(root: string): string[] {
   const file = join(root, ENV_NAME)
-  if (!existsSync(file)) return []
+  if (!existsSync(file)) {
+    return []
+  }
   const values = parseEnv(readFileSync(file, 'utf8'))
-  for (const [key, value] of Object.entries(values)) if (process.env[key] === undefined) process.env[key] = value
+  for (const [key, value] of Object.entries(values)) {
+    if (process.env[key] === undefined) {
+      process.env[key] = value
+    }
+  }
   return Object.keys(values)
 }
 
@@ -292,7 +367,11 @@ export function loadConfig(from = process.cwd()): Config {
   let config = configs.get(key)
   if (!config) {
     const shown = file && relative(process.cwd(), file)
-    const raw = file ? parseYaml<ConfigFile>(readFileSync(file, 'utf8'), shown!, (value) => schemaProblems(validateConfig, value ?? {})) : {}
+    const raw = file
+      ? parseYaml<ConfigFile>(readFileSync(file, 'utf8'), shown!, (value) =>
+          schemaProblems(validateConfig, value ?? {}),
+        )
+      : {}
     // Only the dejavu folder's .env: an app's own .env in its root may hold anything.
     config = resolveConfig(file, raw ?? {}, from, file ? loadEnvFile(dirname(file)) : [])
     configs.set(key, config)

@@ -1,20 +1,30 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
-import { CONFIG_FILE, resolveConfig, type Config } from './config.js'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { Document, isNode, isScalar, isSeq, parseDocument, visit, type Node } from 'yaml'
+import { Document, isNode, isScalar, isSeq, type Node, parseDocument, visit } from 'yaml'
 import { Browser } from './browser.js'
-import { listResponses } from './response.js'
+import { CONFIG_FILE, type Config, resolveConfig } from './config.js'
+import { Connectors } from './connectors.js'
 import { createScope, formatFailure, runBackendCheck, runStep } from './execute.js'
 import { appGuide, guide, instructions } from './guide.js'
-import { maskTools, secretsFor } from './mask.js'
 import { interpolate, type Scope } from './interpolate.js'
 import { assertValid, parseJourney } from './load.js'
+import { maskTools, secretsFor } from './mask.js'
+import { listResponses } from './response.js'
 import { definitions } from './schema.js'
 import { defineServer, type ToolDefinition } from './servers/define.js'
-import { Connectors } from './connectors.js'
 import { assertStable } from './stable.js'
-import { isPageConnector, type Action, type Capture, type Journey, type Scalar, type Connector, type BackendCheck, type Step, type UiCheck } from './types.js'
+import {
+  type Action,
+  type BackendCheck,
+  type Capture,
+  type Connector,
+  isPageConnector,
+  type Journey,
+  type Scalar,
+  type Step,
+  type UiCheck,
+} from './types.js'
 
 interface Session {
   browser: Browser
@@ -46,10 +56,21 @@ export function toYaml(value: unknown): string {
   visit(document, {
     Map(_, map, path) {
       // A list item stays a block, as in - goto: /cart
-      if (isSeq(path.at(-1))) return
+      if (isSeq(path.at(-1))) {
+        return
+      }
       const plain = map.items.every((pair) => isScalar(pair.value) && !String(pair.value.value).includes('\n'))
-      const length = map.items.reduce((sum, pair) => sum + String(isScalar(pair.key) ? pair.key.value : pair.key).length + String(isScalar(pair.value) ? pair.value.value : '').length + 4, 4)
-      if (map.items.length && plain && length <= 80) map.flow = true
+      const length = map.items.reduce(
+        (sum, pair) =>
+          sum +
+          String(isScalar(pair.key) ? pair.key.value : pair.key).length +
+          String(isScalar(pair.value) ? pair.value.value : '').length +
+          4,
+        4,
+      )
+      if (map.items.length && plain && length <= 80) {
+        map.flow = true
+      }
     },
   })
   return document.toString({ lineWidth: 110 })
@@ -61,8 +82,14 @@ export function toYaml(value: unknown): string {
  */
 export function editedText(text: string, original: Step[], steps: Step[]): string {
   const sequence = parseDocument(text).get('steps', true)
-  if (!isSeq(sequence) || sequence.flow || !sequence.items.length || sequence.items.some((item) => !isNode(item) || !item.range))
+  if (
+    !isSeq(sequence) ||
+    sequence.flow ||
+    !sequence.items.length ||
+    sequence.items.some((item) => !isNode(item) || !item.range)
+  ) {
     return toYaml({ ...(parseDocument(text).toJS() as Journey), steps })
+  }
   const lineStart = (offset: number) => text.lastIndexOf('\n', offset - 1) + 1
   const lineEnd = (offset: number) => {
     const end = text.indexOf('\n', offset)
@@ -76,21 +103,29 @@ export function editedText(text: string, original: Step[], steps: Step[]): strin
   for (let index = 0; index + 1 < parts.length; index++) {
     const lines = parts[index]!.split(/(?<=\n)/)
     let cut = lines.length
-    while (cut > 0 && /^\s*#/.test(lines[cut - 1]!)) cut--
+    while (cut > 0 && /^\s*#/.test(lines[cut - 1]!)) {
+      cut--
+    }
     parts[index + 1] = lines.slice(cut).join('') + parts[index + 1]
     parts[index] = lines.slice(0, cut).join('')
   }
-  const indent = ' '.repeat(starts[0]! === items[0]!.range![0] ? 0 : text.slice(starts[0], items[0]!.range![0]).search(/-/))
+  const indent = ' '.repeat(
+    starts[0]! === items[0]!.range![0] ? 0 : text.slice(starts[0], items[0]!.range![0]).search(/-/),
+  )
   const blank = /\n\s*\n$/.test(parts[0]!) ? '\n' : ''
   const written = steps.map((step) => {
     const index = original.indexOf(step)
-    if (index >= 0) return parts[index]!.endsWith('\n') ? parts[index]! : `${parts[index]}\n`
+    if (index >= 0) {
+      return parts[index]!.endsWith('\n') ? parts[index]! : `${parts[index]}\n`
+    }
     const yaml = toYaml([step])
     return yaml.replace(/^(?=.)/gm, indent) + blank
   })
   let body = written.join('')
   // The last step has no blank line after it, as before.
-  if (!/\n\s*\n$/.test(text.slice(starts.at(-1), end))) body = body.replace(/\n\s*\n$/, '\n')
+  if (!/\n\s*\n$/.test(text.slice(starts.at(-1), end))) {
+    body = body.replace(/\n\s*\n$/, '\n')
+  }
   return text.slice(0, starts[0]) + body + text.slice(end)
 }
 
@@ -106,8 +141,11 @@ interface StepInput {
 export function findLiterals(value: unknown, scope: Scope): { certain: string[]; possible: string[] } {
   const strings: string[] = []
   const collect = (item: unknown): void => {
-    if (typeof item === 'string' || typeof item === 'number') strings.push(String(item))
-    else if (item && typeof item === 'object') Object.values(item).forEach(collect)
+    if (typeof item === 'string' || typeof item === 'number') {
+      strings.push(String(item))
+    } else if (item && typeof item === 'object') {
+      Object.values(item).forEach(collect)
+    }
   }
   collect(value)
   const certain: string[] = []
@@ -118,17 +156,28 @@ export function findLiterals(value: unknown, scope: Scope): { certain: string[];
     ['${run.id}', scope.run.id] as const,
   ]
   for (const [variable, text] of known) {
-    if (text.length >= 4 && strings.some((item) => item.includes(text))) certain.push(`"${text}" is ${variable}`)
-    else if (text.length < 4 && strings.includes(text)) possible.push(`"${text}" is also the value of ${variable}`)
+    if (text.length >= 4 && strings.some((item) => item.includes(text))) {
+      certain.push(`"${text}" is ${variable}`)
+    } else if (text.length < 4 && strings.includes(text)) {
+      possible.push(`"${text}" is also the value of ${variable}`)
+    }
   }
   return { certain, possible }
 }
 
-export function authoringServer({ headless = false, config = resolveConfig(undefined) }: { headless?: boolean; config?: Config } = {}) {
+export function authoringServer({
+  headless = false,
+  config = resolveConfig(undefined),
+}: {
+  headless?: boolean
+  config?: Config
+} = {}) {
   let session: Session | null = null
 
   const current = (): Session => {
-    if (!session) throw new Error('Call start_journey first')
+    if (!session) {
+      throw new Error('Call start_journey first')
+    }
     return session
   }
   const close = async () => {
@@ -146,14 +195,20 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
   const draftStep = ({ step: name, description }: StepInput) => {
     const { steps } = current().journey
     const last = steps.at(-1)
-    if (last?.name !== name && steps.some((step) => step.name === name))
+    if (last?.name !== name && steps.some((step) => step.name === name)) {
       throw new Error(`Step "${name}" is already finished. Add to the last step or start a new one`)
-    if (last?.name !== name && current().edit?.rest.some((step) => step.name === name))
+    }
+    if (last?.name !== name && current().edit?.rest.some((step) => step.name === name)) {
       throw new Error(`Step "${name}" comes later in the journey. Give the new step another name`)
+    }
     const step: Step = last?.name === name ? structuredClone(last) : { name }
-    if (description) step.description = description
+    if (description) {
+      step.description = description
+    }
     const save = () => {
-      if (last?.name === name) steps.pop()
+      if (last?.name === name) {
+        steps.pop()
+      }
       // A fixed key order keeps the YAML readable, whatever order the parts were added in.
       steps.push({
         name,
@@ -172,7 +227,9 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
    */
   const begin = async (journey: Journey, edit?: Edit): Promise<Session> => {
     const baseUrl = journey.baseUrl ?? config.baseUrl
-    if (baseUrl === undefined) throw new Error(`Give baseUrl, or set it in ${CONFIG_FILE}`)
+    if (baseUrl === undefined) {
+      throw new Error(`Give baseUrl, or set it in ${CONFIG_FILE}`)
+    }
     const scope = createScope(journey)
     interpolate(baseUrl, scope)
     await close()
@@ -184,12 +241,16 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       journey.connectors = { ...journey.connectors, browser: { builtin: 'playwright' } }
       own.browser = journey.connectors.browser!
     }
-    for (const [name, connector] of Object.entries(own)) await connectors.add(name, interpolate(connector, scope))
+    for (const [name, connector] of Object.entries(own)) {
+      await connectors.add(name, interpolate(connector, scope))
+    }
     const pageName = page ?? 'browser'
     const browser = new Browser(connectors, pageName)
     // The pointer, as in --watch, so that whoever records sees each click. Only in the visible browser that Dejavu starts itself.
     const pageConnector = own[pageName]
-    if (!headless && pageConnector && 'builtin' in pageConnector && pageConnector.builtin === 'playwright') browser.showActions(500)
+    if (!headless && pageConnector && 'builtin' in pageConnector && pageConnector.builtin === 'playwright') {
+      browser.showActions(500)
+    }
     session = { browser, baseUrl, journey, scope, connectors, ...(edit && { edit }) }
     return session
   }
@@ -204,7 +265,9 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         await runStep(context, step)
       } catch (error) {
         const number = journey.steps.length + 1
-        throw new Error(`Step ${number}, "${step.name}", fails now. The browser is where it fails:\n${(error as Error).message}`)
+        throw new Error(
+          `Step ${number}, "${step.name}", fails now. The browser is where it fails:\n${(error as Error).message}`,
+        )
       }
       journey.steps.push(edit!.rest.shift()!)
     }
@@ -213,7 +276,9 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
   const runSetup = async (): Promise<void> => {
     const { browser, baseUrl, scope, connectors, journey } = current()
     const context = { browser, baseUrl: interpolate(baseUrl, scope), scope, connectors }
-    for (const step of journey.setup ?? []) await runStep(context, step)
+    for (const step of journey.setup ?? []) {
+      await runStep(context, step)
+    }
   }
 
   /** The journey's steps, numbered, with a marker where the next recorded step goes. */
@@ -226,8 +291,9 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
 
   const refuseLiterals = (value: unknown): string => {
     const { certain, possible } = findLiterals(value, current().scope)
-    if (certain.length)
+    if (certain.length) {
       throw new Error(`Not recorded. This value changes on every run, so use the variable: ${certain.join('; ')}`)
+    }
     return possible.length ? `\nCheck this: ${possible.join('; ')}. Use the variable if that is what you mean.` : ''
   }
 
@@ -235,7 +301,8 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
     step: { type: 'string', description: 'Step name. A new name starts a new step; the last name adds to it.' },
     description: {
       type: 'string',
-      description: "What the step proves, in the person's own words, and anything that would help explain a failure later.",
+      description:
+        "What the step proves, in the person's own words, and anything that would help explain a failure later.",
     },
   }
   const input = (properties: Record<string, unknown>, required: string[]) => ({ properties, required, definitions })
@@ -261,7 +328,7 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
             type: 'string',
             description: `Only when the app is not the one in ${CONFIG_FILE}, for example \${env.APP_URL}.`,
           },
-          description: { type: 'string', description: 'What the journey proves, in the person\'s own words.' },
+          description: { type: 'string', description: "What the journey proves, in the person's own words." },
           vars: {
             type: 'object',
             description: 'Values made fresh for each run, for example { "email": "guest+${run.id}@test.local" }.',
@@ -298,7 +365,9 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       run: async ({ name }: { name: string }) => {
         const file = resolve(config.journeys, `${name.replace(/\.journey\.yaml$/, '')}.journey.yaml`)
         const inside = relative(process.cwd(), file)
-        if (!existsSync(file)) throw new Error(`There is no ${inside}`)
+        if (!existsSync(file)) {
+          throw new Error(`There is no ${inside}`)
+        }
         const text = readFileSync(file, 'utf8')
         parseJourney(text, inside, config)
         // The file's own fields, without the config's: those stay in the config when it is saved.
@@ -318,9 +387,13 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       input: input({ step: { type: 'integer', minimum: 1 } }, ['step']),
       run: async ({ step }: { step: number }) => {
         const { journey, edit } = current()
-        if (!edit) throw new Error('Open a journey with open_journey first')
+        if (!edit) {
+          throw new Error('Open a journey with open_journey first')
+        }
         const all = [...journey.steps, ...edit.rest]
-        if (step > all.length + 1) throw new Error(`The journey has ${all.length} steps`)
+        if (step > all.length + 1) {
+          throw new Error(`The journey has ${all.length} steps`)
+        }
         if (step - 1 < journey.steps.length) {
           // Back: the page can not go back, so start again.
           const { steps, ...head } = journey
@@ -339,9 +412,14 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       input: input({ step: { type: 'integer', minimum: 1 } }, ['step']),
       run: async ({ step }: { step: number }) => {
         const { journey, edit } = current()
-        if (!edit) throw new Error('Open a journey with open_journey first')
-        if (step !== journey.steps.length + 1 || !edit.rest.length)
-          throw new Error(`Only the step after the browser, step ${journey.steps.length + 1}, can be removed. Use go_to_step ${step} first`)
+        if (!edit) {
+          throw new Error('Open a journey with open_journey first')
+        }
+        if (step !== journey.steps.length + 1 || !edit.rest.length) {
+          throw new Error(
+            `Only the step after the browser, step ${journey.steps.length + 1}, can be removed. Use go_to_step ${step} first`,
+          )
+        }
         const removed = edit.rest.shift()!
         return `Removed "${removed.name}".\n\n${overview()}`
       },
@@ -362,15 +440,19 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       run: async ({ action, ...about }: StepInput & { action: Action }) => {
         assertValid('action', action)
         assertStable(action)
-        const { browser, journey, scope } = current()
+        const { browser, scope } = current()
         const { step, save } = draftStep(about)
-        if (step.expect || step.capture)
+        if (step.expect || step.capture) {
           throw new Error('This step already has checks, and those run after its actions. Start a new step')
+        }
         const hint = refuseLiterals(action)
         // Like the replay, keep the responses from the step's first action on, for `response` checks.
-        if (!step.do?.length) await browser.listen()
+        if (!step.do?.length) {
+          await browser.listen()
+        }
         await browser.act(interpolate(action, scope), interpolate(current().baseUrl, scope))
-        ;(step.do ??= []).push(action)
+        step.do ??= []
+        step.do.push(action)
         save()
         await sleep(500)
         const requests = listResponses((await browser.responses()) ?? [])
@@ -392,9 +474,14 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         const { step, save } = draftStep(about)
         const hint = refuseLiterals(check)
         const { mismatches, ...found } = await browser.check(interpolate(check, scope))
-        if (mismatches.length)
-          throw new Error(`Not recorded. ${formatFailure({ message: 'The check fails now', mismatches, ...('response' in found && { response: found.response }) })}`)
-        ;((step.expect ??= {}).ui ??= []).push(check)
+        if (mismatches.length) {
+          throw new Error(
+            `Not recorded. ${formatFailure({ message: 'The check fails now', mismatches, ...('response' in found && { response: found.response }) })}`,
+          )
+        }
+        step.expect ??= {}
+        step.expect.ui ??= []
+        step.expect.ui.push(check)
         save()
         return `Recorded. The check passes.${hint}`
       },
@@ -409,9 +496,12 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         assertStable(capture)
         const { browser, scope } = current()
         const { step, save } = draftStep(about)
-        if (step.expect?.backend) throw new Error('This step already has backend checks, and those run last. Start a new step')
+        if (step.expect?.backend) {
+          throw new Error('This step already has backend checks, and those run last. Start a new step')
+        }
         const value = await browser.capture(interpolate(capture, scope))
-        ;(step.capture ??= {})[name] = capture
+        step.capture ??= {}
+        step.capture[name] = capture
         save()
         scope.captured[name] = value
         return { recorded: `\${captured.${name}}`, value }
@@ -439,10 +529,15 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       run: async ({ name, connector }: { name: string; connector: Connector }) => {
         assertValid('connector', connector)
         const { journey, scope, connectors } = current()
-        if (isPageConnector(connector)) throw new Error('The journey already has its page connector')
-        if (connectors.list().some((known) => known.name === name)) throw new Error(`"${name}" is already connected`)
+        if (isPageConnector(connector)) {
+          throw new Error('The journey already has its page connector')
+        }
+        if (connectors.list().some((known) => known.name === name)) {
+          throw new Error(`"${name}" is already connected`)
+        }
         const tools = await connectors.add(name, interpolate(connector, scope))
-        ;(journey.connectors ??= {})[name] = connector
+        journey.connectors ??= {}
+        journey.connectors[name] = connector
         return { connected: name, tools: tools.map(({ name, description }) => ({ name, description })) }
       },
     },
@@ -468,8 +563,12 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
         const { step, save } = draftStep(about)
         const hint = refuseLiterals({ args: check.args, expect: check.expect })
         const { result, failure } = await runBackendCheck(current(), check)
-        if (failure) throw new Error(`Not recorded. ${formatFailure(failure)}`)
-        ;((step.expect ??= {}).backend ??= []).push(check)
+        if (failure) {
+          throw new Error(`Not recorded. ${formatFailure(failure)}`)
+        }
+        step.expect ??= {}
+        step.expect.backend ??= []
+        step.expect.backend.push(check)
         save()
         return `Recorded. The check passes.${hint}\n${JSON.stringify(result, null, 2)}`
       },
@@ -482,9 +581,13 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
       run: async () => {
         const { journey, scope } = current()
         const step = journey.steps.pop()
-        if (!step) throw new Error('There is no step to undo')
+        if (!step) {
+          throw new Error('There is no step to undo')
+        }
         const captures = [step.capture, ...(step.expect?.backend ?? []).map(({ capture }) => capture)]
-        for (const name of captures.flatMap((capture) => Object.keys(capture ?? {}))) delete scope.captured[name]
+        for (const name of captures.flatMap((capture) => Object.keys(capture ?? {}))) {
+          delete scope.captured[name]
+        }
         const url = await current().browser.run('async (page) => page.url()')
         return { removed: step.name, steps: journey.steps.map(({ name }) => name), url }
       },
@@ -511,7 +614,9 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
           // A change in the middle can break a later step: those run first, and nothing is saved if one fails.
           await replay(edit.rest.length)
           const { browser, baseUrl, scope, connectors, journey } = current()
-          for (const step of journey.teardown ?? []) await runStep({ browser, baseUrl: interpolate(baseUrl, scope), scope, connectors }, step).catch(() => {})
+          for (const step of journey.teardown ?? []) {
+            await runStep({ browser, baseUrl: interpolate(baseUrl, scope), scope, connectors }, step).catch(() => {})
+          }
           const yaml = editedText(edit.text, edit.original, journey.steps)
           parseJourney(yaml, inside, config)
           writeFileSync(edit.file, yaml)
@@ -519,13 +624,21 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
           await close()
           return `Every step passed, and ${inside} is saved. Replay it with: npx dejavu run ${name}\n\n${yaml}`
         }
-        if (path === undefined) throw new Error('Give path')
+        if (path === undefined) {
+          throw new Error('Give path')
+        }
         const file = resolve(config.journeys, path)
         const project = relative(config.root, file)
-        if (project.startsWith('..') || isAbsolute(project)) throw new Error('The path must be inside the project')
+        if (project.startsWith('..') || isAbsolute(project)) {
+          throw new Error('The path must be inside the project')
+        }
         const inside = relative(process.cwd(), file)
-        if (!file.endsWith('.journey.yaml')) throw new Error('The file name must end in .journey.yaml')
-        if (existsSync(file) && !overwrite) throw new Error(`${inside} already exists. Set overwrite to replace it`)
+        if (!file.endsWith('.journey.yaml')) {
+          throw new Error('The file name must end in .journey.yaml')
+        }
+        if (existsSync(file) && !overwrite) {
+          throw new Error(`${inside} already exists. Set overwrite to replace it`)
+        }
         const { steps, ...head } = current().journey
         const yaml = toYaml({ ...head, steps })
         parseJourney(yaml, inside, config)
@@ -538,5 +651,9 @@ export function authoringServer({ headless = false, config = resolveConfig(undef
   ]
 
   // Whatever goes back to the agent, page snapshots and errors too, has the secrets masked.
-  return defineServer('dejavu', maskTools(tools, () => secretsFor(session?.journey, config.envKeys)), { instructions, close })
+  return defineServer(
+    'dejavu',
+    maskTools(tools, () => secretsFor(session?.journey, config.envKeys)),
+    { instructions, close },
+  )
 }

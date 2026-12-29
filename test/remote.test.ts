@@ -18,13 +18,21 @@ test('accepts a journey that only has steps', () => {
 test.each([
   ['a connector of its own', journey('do: [{ goto: / }]', 'connectors: { x: { mcp: { command: sh } } }\n')],
   ['another app', journey('do: [{ goto: / }]', 'baseUrl: http://example.com\n')],
-  ['a direct call to the browser', journey('do: [{ mcp: { connector: browser, tool: browser_evaluate, args: { function: "() => 1" } } }]')],
+  [
+    'a direct call to the browser',
+    journey('do: [{ mcp: { connector: browser, tool: browser_evaluate, args: { function: "() => 1" } } }]'),
+  ],
   ['setup', journey('do: [{ goto: / }]', 'setup: [{ name: S, do: [{ goto: / }] }]\n')],
   ['an environment variable in a step', journey('do: [{ goto: "/${env.HOME}" }]')],
   ['an environment variable in vars', journey('do: [{ goto: / }]', 'vars: { x: "${env.HOME}" }\n')],
-  ...['file:///etc/passwd', 'http://example.com', '//example.com', '/\\\\example.com', '/\\t/example.com', 'catalog'].map(
-    (path) => [`goto ${path}`, journey(`do: [{ goto: "${path}" }]`)] as const,
-  ),
+  ...[
+    'file:///etc/passwd',
+    'http://example.com',
+    '//example.com',
+    '/\\\\example.com',
+    '/\\t/example.com',
+    'catalog',
+  ].map((path) => [`goto ${path}`, journey(`do: [{ goto: "${path}" }]`)] as const),
 ])('refuses %s', (_, candidate) => {
   expect(() => assertAllowed(candidate)).toThrow()
 })
@@ -76,13 +84,19 @@ const call = async (name: string, args: object) => {
 }
 
 test('cannot change data, leave the folder or choose connectors', async () => {
-  const write = await call('run_check', { call: { connector: 'api', tool: 'request', args: { method: 'POST', path: '/' } } })
+  const write = await call('run_check', {
+    call: { connector: 'api', tool: 'request', args: { method: 'POST', path: '/' } },
+  })
   expect(write).toMatchObject({ isError: true, content: [{ text: expect.stringContaining('can change data') }] })
 
   const yaml = 'name: X\nsteps: [{ name: A, do: [{ goto: / }] }]\n'
-  for (const file of ['../x.journey.yaml', 'a/b.journey.yaml', 'x.yaml'])
+  for (const file of ['../x.journey.yaml', 'a/b.journey.yaml', 'x.yaml']) {
     expect((await call('save_journey', { file, yaml, overwrite: true })).isError).toBe(true)
-  const own = await call('save_journey', { file: 'x.journey.yaml', yaml: `connectors: { x: { mcp: { command: sh } } }\n${yaml}` })
+  }
+  const own = await call('save_journey', {
+    file: 'x.journey.yaml',
+    yaml: `connectors: { x: { mcp: { command: sh } } }\n${yaml}`,
+  })
   expect(own).toMatchObject({ isError: true, content: [{ text: expect.stringContaining('Leave connectors out') }] })
   expect(existsSync(join(folder, 'journeys', 'x.journey.yaml'))).toBe(false)
 })

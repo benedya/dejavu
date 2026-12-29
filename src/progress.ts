@@ -1,6 +1,6 @@
 import { describeMatcher } from './match.js'
 import { describeRequest } from './response.js'
-import type { Journey, BackendCheck, Step, ToolCall, UiCheck } from './types.js'
+import type { BackendCheck, Journey, Step, ToolCall, UiCheck } from './types.js'
 import { describeAction, describeTarget, describeToolCall } from './ui.js'
 
 export type Kind = 'connect' | 'call' | 'do' | 'ui' | 'capture' | 'backend'
@@ -33,12 +33,24 @@ export const stepId = (phase: string, index: number) => `${phase}.${index}`
 export const itemId = (step: string, kind: Kind, index: number) => `${step}.${kind}.${index}`
 
 function describeCheck({ visible, hidden, text, count, url, response, mcp }: UiCheck): string {
-  if (mcp) return describeToolCall(mcp)
-  if (response) return `response to ${describeRequest(response)}`
-  if (visible) return `${describeTarget(visible)} is visible`
-  if (hidden) return `${describeTarget(hidden)} is hidden`
-  if (text) return `${describeTarget(text)} ${describeMatcher({ equals: text.equals, contains: text.contains, matches: text.matches })}`
-  if (url) return `url ${describeMatcher(url)}`
+  if (mcp) {
+    return describeToolCall(mcp)
+  }
+  if (response) {
+    return `response to ${describeRequest(response)}`
+  }
+  if (visible) {
+    return `${describeTarget(visible)} is visible`
+  }
+  if (hidden) {
+    return `${describeTarget(hidden)} is hidden`
+  }
+  if (text) {
+    return `${describeTarget(text)} ${describeMatcher({ equals: text.equals, contains: text.contains, matches: text.matches })}`
+  }
+  if (url) {
+    return `url ${describeMatcher(url)}`
+  }
   const { equals, min, max } = count!
   const amount = [
     equals !== undefined && `exactly ${equals}`,
