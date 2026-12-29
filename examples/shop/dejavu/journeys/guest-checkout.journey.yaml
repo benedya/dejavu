@@ -3,7 +3,8 @@ description: A guest can place an order without signing in.
 vars: { email: "guest+${run.id}@test.local" }
 steps:
   - name: Open the catalog
-    description: A guest can see the catalog without signing in.
+    description: A guest can see the catalog without signing in, and the products API returns the same first two
+      products as the page. Their names are read from the page, so the check does not depend on certain products.
     do:
       - goto: /catalog
     expect:
@@ -11,6 +12,25 @@ steps:
         - visible: { role: heading, name: Catalog, exact: true }
         - text: { testId: cart-count, equals: "0" }
         - count: { testId: product-card, min: 2 }
+      backend:
+        - connector: api
+          tool: get
+          args: { path: /api/products }
+          expect:
+            status: 200
+            body.products[0].id: { exists: true }
+            body.products[0].name: ${captured.firstProduct}
+            body.products[0].priceCents: { gt: 0 }
+            body.products[1].id: { exists: true }
+            body.products[1].name: ${captured.secondProduct}
+            body.products[1].priceCents: { gt: 0 }
+    capture:
+      firstProduct:
+        from: text
+        target: { testId: product-card, nth: 0, within: { role: heading } }
+      secondProduct:
+        from: text
+        target: { testId: product-card, nth: 1, within: { role: heading } }
   - name: Add the first product to the cart
     description: A guest can add a product to the cart. Picks the first product in the catalog by position,
       whatever it is.
