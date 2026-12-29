@@ -155,7 +155,7 @@ const POINTER_STYLE = {
 
 export class Browser {
   /** How long the pointer shows each action, once it is turned on. It needs a page, so it waits for the first one. */
-  #pointer?: { duration: number; shown: boolean }
+  private pointer?: { duration: number; shown: boolean }
 
   constructor(
     private readonly connectors: Connectors,
@@ -178,7 +178,7 @@ export class Browser {
     const started = Date.now()
     for (;;) {
       try {
-        return await this.#act(action, baseUrl)
+        return await this.performAction(action, baseUrl)
       } catch (error) {
         const missing = /does not match any elements/.test((error as Error).message)
         if (!missing || Date.now() - started > ACTION_TIMEOUT) {
@@ -189,13 +189,13 @@ export class Browser {
     }
   }
 
-  async #act(action: Action, baseUrl: string): Promise<void> {
+  private async performAction(action: Action, baseUrl: string): Promise<void> {
     const about = (target: Target) => ({ element: describeTarget(target), target: locatorCode(target) })
     if (action.mcp) {
       await this.connectors.call(action.mcp)
     } else if (action.goto !== undefined) {
       await this.call('browser_navigate', { url: new URL(action.goto, baseUrl).href })
-      await this.#showPointer()
+      await this.showPointer()
     } else if (action.click) {
       await this.call('browser_click', about(action.click))
     } else if (action.fill) {
@@ -329,17 +329,17 @@ export class Browser {
    * is open, so it is turned on after the first navigation.
    */
   showActions(delay: number): void {
-    this.#pointer = { duration: Math.min(delay, 1000), shown: false }
+    this.pointer = { duration: Math.min(delay, 1000), shown: false }
   }
 
-  async #showPointer(): Promise<void> {
-    if (!this.#pointer || this.#pointer.shown) {
+  private async showPointer(): Promise<void> {
+    if (!this.pointer || this.pointer.shown) {
       return
     }
-    this.#pointer.shown = true
+    this.pointer.shown = true
     // Only for whoever watches, so never a reason to fail.
     await this.call('browser_video_show_actions', {
-      duration: this.#pointer.duration,
+      duration: this.pointer.duration,
       cursor: 'pointer',
       style: POINTER_STYLE,
     }).catch(() => {})

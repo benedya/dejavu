@@ -22,10 +22,10 @@ const MARK = {
 }
 
 export default class JourneyReporter implements Reporter {
-  #tests: TestCase[] = []
+  private tests: TestCase[] = []
 
   onTestEnd(test: TestCase, result: TestResult) {
-    this.#tests.push(test)
+    this.tests.push(test)
     const passed = result.status === 'passed'
     const retry = result.retry ? ` (retry ${result.retry})` : ''
     console.log(
@@ -64,7 +64,7 @@ export default class JourneyReporter implements Reporter {
   }
 
   onEnd(_: FullResult) {
-    const outcomes = [...new Set(this.#tests)].map((test) => test.outcome())
+    const outcomes = [...new Set(this.tests)].map((test) => test.outcome())
     const count = (outcome: string) => outcomes.filter((value) => value === outcome).length
     const summary = [
       `${count('expected') + count('flaky')} passed`,

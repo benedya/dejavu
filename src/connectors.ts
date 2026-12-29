@@ -101,7 +101,7 @@ export function readResult(result: CallToolResult): unknown {
 
 /** The MCP servers of one journey run. A plain client: it calls the tools it is told to, nothing else. */
 export class Connectors {
-  #connected = new Map<string, { client: Client; tools: Tool[]; page: boolean }>()
+  private connected = new Map<string, { client: Client; tools: Tool[]; page: boolean }>()
 
   constructor(private readonly options: ConnectorOptions = {}) {}
 
@@ -121,8 +121,8 @@ export class Connectors {
         tools.push(...page.tools)
         cursor = page.nextCursor
       } while (cursor)
-      await this.#connected.get(name)?.client.close()
-      this.#connected.set(name, { client, tools, page: isPageConnector(connector) })
+      await this.connected.get(name)?.client.close()
+      this.connected.set(name, { client, tools, page: isPageConnector(connector) })
       return tools
     } catch (error) {
       await client.close().catch(() => {})
@@ -132,17 +132,17 @@ export class Connectors {
   }
 
   list(): { name: string; tools: Tool[]; page: boolean }[] {
-    return [...this.#connected].map(([name, { tools, page }]) => ({ name, tools, page }))
+    return [...this.connected].map(([name, { tools, page }]) => ({ name, tools, page }))
   }
 
   /** The name of the connector that drives the browser, if one is connected. */
   get page(): string | undefined {
-    return [...this.#connected].find(([, { page }]) => page)?.[0]
+    return [...this.connected].find(([, { page }]) => page)?.[0]
   }
 
   /** Fails when a tool does not exist, or when a check would use a tool that changes data. */
   assertUsable({ connector, tool }: ToolCall, purpose: 'check' | 'call' | 'page'): void {
-    const { tools, page } = this.#get(connector)
+    const { tools, page } = this.get(connector)
     if (purpose === 'page' && !page) {
       throw new Error(`"${connector}" does not drive the page, so \`do\`, page checks and captures cannot use it`)
     }
@@ -158,7 +158,7 @@ export class Connectors {
   }
 
   async call({ connector, tool, args }: ToolCall): Promise<unknown> {
-    const { client } = this.#get(connector)
+    const { client } = this.get(connector)
     const result = (await client.callTool({ name: tool, arguments: args }, undefined, {
       timeout: CALL_TIMEOUT,
     })) as CallToolResult
@@ -170,12 +170,12 @@ export class Connectors {
   }
 
   async close(): Promise<void> {
-    await Promise.allSettled([...this.#connected.values()].map(({ client }) => client.close()))
-    this.#connected.clear()
+    await Promise.allSettled([...this.connected.values()].map(({ client }) => client.close()))
+    this.connected.clear()
   }
 
-  #get(name: string) {
-    const connector = this.#connected.get(name)
+  private get(name: string) {
+    const connector = this.connected.get(name)
     if (!connector) {
       throw new Error(`There is no connector named "${name}"`)
     }
