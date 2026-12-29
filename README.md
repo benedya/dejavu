@@ -322,7 +322,7 @@ after each action. Give another wait in seconds, such as `--watch 5` or `--watch
 does. Two windows open: the progress panel at the left, and
 the browser that Playwright MCP drives next to it, with a mouse pointer that moves to each element, an outline around
 it and a ring where it clicks. The active step is open; click any
-other step to open it too. **Pause** stops before the next action or check. While paused, **Run next action** or
+other step to open it too. Each line has its key from the journey file, such as `do`, `expect.ui` or `expect.backend`. **Pause** stops before the next action or check. While paused, **Run next action** or
 **Run next check** runs just that one, and **Play** continues. The panel closes 10 seconds after the end, unless you
 press **Keep open**. **Minimize** turns the panel into a small bar with the current step; click the bar to get it back.
 

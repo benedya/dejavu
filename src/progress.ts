@@ -43,7 +43,7 @@ function describeCheck({ visible, hidden, text, count, url, response, mcp }: UiC
   if (visible) return `${describeTarget(visible)} is visible`
   if (hidden) return `${describeTarget(hidden)} is hidden`
   if (text) return `${describeTarget(text)} ${describeMatcher({ equals: text.equals, contains: text.contains, matches: text.matches })}`
-  if (url) return `address ${describeMatcher(url)}`
+  if (url) return `url ${describeMatcher(url)}`
   const { equals, min, max } = count!
   const amount = [
     equals !== undefined && `exactly ${equals}`,
@@ -67,7 +67,7 @@ function planItems(id: string, step: Step): PlanItem[] {
     ...items('call', step.call, describeCall),
     ...items('do', step.do, describeAction),
     ...items('ui', step.expect?.ui, describeCheck),
-    ...items('capture', Object.keys(step.capture ?? {}), (name) => `remember ${name}`),
+    ...items('capture', Object.keys(step.capture ?? {}), (name) => name),
     ...items('backend', step.expect?.backend, describeBackend),
   ]
 }

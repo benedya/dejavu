@@ -48,7 +48,7 @@ test('describes everything a step does, in the order it runs', () => {
     'steps.0.do.0 click button "Add"',
     'steps.0.ui.0 [cart-count] equals "${vars.n}"',
     'steps.0.ui.1 at least 1 of [card]',
-    'steps.0.capture.0 remember cartId',
+    'steps.0.capture.0 cartId',
     'steps.0.backend.0 db: query, rows.length equals 1',
   ])
 })

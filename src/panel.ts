@@ -1,6 +1,6 @@
 import { chromium, type Page } from '@playwright/test'
 import { PANEL_WIDTH } from './connectors.js'
-import { planJourney, type Plan, type Report, type Status } from './progress.js'
+import { planJourney, type Kind, type Plan, type Report, type Status } from './progress.js'
 import type { Journey } from './types.js'
 
 const CLOSE_AFTER = 10 // seconds
@@ -56,9 +56,9 @@ const HTML = `<!doctype html>
   .step > button[aria-expanded=true]::after { margin-top: 9px; transform: rotate(-135deg) }
   .step ul { padding: 0 16px 10px 32px }
   .step > button[aria-expanded=false] + ul { display: none }
-  .item { display: grid; grid-template-columns: 18px 58px 1fr; gap: 8px; padding: 3px 0 }
+  .item { display: grid; grid-template-columns: 18px 96px 1fr; gap: 8px; padding: 3px 0 }
   .item > span { overflow-wrap: anywhere }
-  .kind { color: var(--quiet); font-size: 12px; line-height: 21px }
+  .kind { white-space: nowrap; color: var(--quiet); font-size: 12px; line-height: 21px }
   .pending, .skipped { color: var(--quiet) }
   .item.running { font-weight: 600 }
   .item.next { margin: 0 -8px; padding: 3px 8px; border-radius: 6px; background: #fff8c5; color: var(--text) }
@@ -95,7 +95,7 @@ const HTML = `<!doctype html>
 </aside>`
 
 /** Runs inside the panel's page. */
-function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<string, string>; closeAfter: number }) {
+function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<Kind, { label: string; hint: string }>; closeAfter: number }) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
   const make = (parent: Element, tag: string, className = '', text = '') => {
     const element = document.createElement(tag)
@@ -123,7 +123,7 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<string, 
       line.id = item.id
       line.dataset.kind = item.kind
       make(line, 'span', 'icon')
-      make(line, 'span', 'kind', kinds[item.kind])
+      make(line, 'span', 'kind', kinds[item.kind].label).title = kinds[item.kind].hint
       make(line, 'span', '', item.text)
     }
   }
@@ -294,7 +294,15 @@ function setUp({ plan, kinds, closeAfter }: { plan: Plan; kinds: Record<string, 
   }
 }
 
-const KINDS = { connect: 'Connectors', call: 'Backend', do: 'Action', ui: 'Page', capture: 'Page', backend: 'Backend' }
+/** Each item is labelled with its key in the journey file, so that its lines are easy to find there. */
+const KINDS: Record<Kind, { label: string; hint: string }> = {
+  connect: { label: 'connectors', hint: 'Servers that the journey uses' },
+  call: { label: 'call', hint: 'A tool that prepares or cleans up data' },
+  do: { label: 'do', hint: 'An action on the page' },
+  ui: { label: 'expect.ui', hint: 'A check on the page' },
+  capture: { label: 'capture', hint: 'A value read from the page' },
+  backend: { label: 'expect.backend', hint: 'A check on the system behind the page' },
+}
 
 
 export interface Panel {
