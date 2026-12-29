@@ -2,33 +2,17 @@
 
 End-to-end testing for the UI and the system state behind it.
 
-A **journey** is a YAML file that describes a user flow: what the user does, what the page should show, and what the
-system should look like afterwards (database rows, API responses). An agent can help you write it. Replaying it
-uses plain MCP clients, with no AI, so the runner decides pass or fail by fixed rules.
+## The idea
 
-## Principle: the work is done through MCP connectors
+A page can say "Thank you" while the order was never saved. So Dejavu checks the UI **and** the backend behind it.
 
-Dejavu does not drive the browser or reach the backend itself. Every action and every check goes through an MCP
-connector that the app names:
+![An AI agent records once and saves journey files. Dejavu replays them without AI: it acts on and checks the UI, and checks the backend.](docs/how-it-works.png)
 
-- **The page** goes through [Microsoft's Playwright MCP server](https://github.com/microsoft/playwright-mcp)
-  (`browser: { builtin: playwright }`). Clicks, typing, page checks, captures, the failure screenshot and the trace all
-  come from its tools.
-- **The backend** goes through other MCP servers. The demo checks its database through
-  [OctoQuery](https://github.com/benedya/octoquery). Dejavu ships only a small `http` connector, and has no database
-  or email code of its own.
+- **Record once, with AI.** You describe the flow, and an AI agent records it as a journey file.
+- **Replay any time, without AI.** Dejavu runs the file, and the same rules decide pass or fail every time.
+- **Connect anything through MCP.** The browser, the database and the API are all reached through MCP connectors.
 
-Dejavu decides what to call, in which order, and whether the answer passes. So a journey can test anything that has
-an MCP server, and recording with an agent and replaying in CI use the same tools.
-
-Dejavu is installed into the app it tests. Everything Dejavu keeps in that app is in one `dejavu/` folder: the config
-with the app's address and connectors, the journeys, the test data and the reports. The framework only records and
-replays journeys.
-
-| Folder | What it is |
-| --- | --- |
-| `src`, `bin`, `schema`, `skills` | The framework: the runner, the CLI, the JSON Schemas, the recording MCP server and the agent skill |
-| `examples/shop` | A small shop (Next.js, Postgres and OctoQuery) that uses Dejavu like any other app |
+For a closer look at the parts of the framework and how they work together, see [Components](docs/components.md).
 
 ## Add it to your app
 
