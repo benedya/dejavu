@@ -1,0 +1,156 @@
+name: Buyer checkout
+description: A logged-in user can do the checkout.
+setup:
+  - name: Empty the buyer's cart
+    description: The buyer's cart is kept between visits, so a run that failed before the order may have left products in it.
+    call:
+      - connector: db_write
+        tool: sql_shop_write
+        args:
+          query: delete from cart_items where cart_id in (select c.id from carts c join users u on u.id = c.user_id
+            where u.email = '${env.SHOP_BUYER_EMAIL}')
+steps:
+  - name: Open the sign-in page
+    description: The journey starts from the sign-in page, not signed in.
+    do:
+      - goto: /login
+    expect:
+      ui:
+        - visible: { role: heading, name: Sign in }
+        - text: { testId: cart-count, equals: "0" }
+        - visible: { role: textbox, name: Email }
+        - visible: { role: textbox, name: Password }
+        - visible: { role: button, name: Sign in }
+  - name: Sign in as the buyer
+    description: The buyer signs in with email and password, and the sign-in response confirms it.
+    do:
+      - fill: { role: textbox, name: Email, value: "${env.SHOP_BUYER_EMAIL}" }
+      - fill: { role: textbox, name: Password, value: "${env.SHOP_BUYER_PASSWORD}" }
+      - click: { role: button, name: Sign in }
+    expect:
+      ui:
+        - response:
+            method: POST
+            url: /api/session
+            status: 200
+            body:
+              user.id: { exists: true }
+              user.email: ${env.SHOP_BUYER_EMAIL}
+              user.name: Ada Lovelace
+        - visible: { role: heading, name: Catalog }
+        - text: { testId: signed-in-as, equals: Ada Lovelace }
+        - count: { testId: product-card, min: 2 }
+  - name: Add the first product to the cart
+    description: Adds whichever product is first in the catalog, not a specific item.
+    do:
+      - click:
+          testId: product-card
+          nth: 0
+          within: { role: button, name: Add to cart }
+    expect:
+      ui:
+        - text: { testId: cart-count, equals: "1" }
+  - name: Add the second product to the cart
+    description: Adds whichever product is second in the catalog, not a specific item.
+    do:
+      - click:
+          testId: product-card
+          nth: 1
+          within: { role: button, name: Add to cart }
+    expect:
+      ui:
+        - text: { testId: cart-count, equals: "2" }
+      backend:
+        - connector: db_read
+          tool: sql_shop_read
+          args:
+            query: select u.email, i.quantity from carts c join users u on u.id = c.user_id join cart_items i on i.cart_id
+              = c.id where c.id = '${captured.cartId}' order by i.product_id
+          expect:
+            rows.length: 2
+            rows[0].email: ${env.SHOP_BUYER_EMAIL}
+            rows[0].quantity: 1
+            rows[1].email: ${env.SHOP_BUYER_EMAIL}
+            rows[1].quantity: 1
+    capture:
+      cartId:
+        from: attribute
+        target: { testId: cart-count }
+        attribute: data-cart-id
+  - name: Open the cart
+    description: The buyer opens the cart and sees two items, a total and an active Checkout button. The css
+      locator button:enabled proves that the button is active, not only visible.
+    do:
+      - click: { role: link, name: Cart }
+    expect:
+      ui:
+        - visible: { role: heading, name: Your cart }
+        - count: { testId: cart-item, equals: 2 }
+        - visible: { text: Total $ }
+        - visible: { css: button:enabled, hasText: Checkout }
+  - name: Remove an item from the cart
+    description: The buyer removes whichever item is first in the cart, not a specific product.
+    do:
+      - click:
+          testId: cart-item
+          nth: 0
+          within: { role: button, name: Remove }
+    expect:
+      ui:
+        - count: { testId: cart-item, equals: 1 }
+        - text: { testId: cart-count, equals: "1" }
+        - response:
+            method: DELETE
+            url: /api/cart
+            status: 200
+            body:
+              id: ${captured.cartId}
+              count: 1
+              items: { count: 1 }
+              items[0].quantity: 1
+              totalCents: { gt: 0 }
+              user.email: ${env.SHOP_BUYER_EMAIL}
+      backend:
+        - connector: db_read
+          tool: sql_shop_read
+          args:
+            query: select quantity from cart_items where cart_id = '${captured.cartId}'
+          expect: { rows.length: 1, "rows[0].quantity": 1 }
+  - name: Go to the checkout
+    description: The buyer goes from the cart to the checkout with the one item left. Their email is already
+      filled in, and Place order is active. The css locators prove the email field's value and that the button
+      is enabled, not only visible.
+    do:
+      - click: { role: button, name: Checkout }
+    expect:
+      ui:
+        - visible: { role: heading, name: Checkout }
+        - visible: { css: 'input[type="email"][value="${env.SHOP_BUYER_EMAIL}"]' }
+        - visible: { role: textbox, name: Card number }
+        - visible: { css: button:enabled, hasText: Place order }
+  - name: Place the order
+    description: "The buyer places the order, sees the Thank you page, and the order is confirmed in the database.
+      A background job confirms it shortly after it is placed, so the status is \"pending\" first and the check
+      waits up to 10 seconds. The card number is the shop's demo card: the field is required, so without it no
+      request is sent."
+    do:
+      - fill: { role: textbox, name: Card number, value: 4242 4242 4242 4242 }
+      - click: { role: button, name: Place order }
+    expect:
+      ui:
+        - response:
+            method: POST
+            url: /api/checkout
+            status: 201
+            body:
+              orderId: { gt: 0 }
+        - url: { matches: /orders/\d+$ }
+        - visible: { role: heading, name: Thank you }
+      backend:
+        - connector: db_read
+          tool: sql_shop_read
+          args: { query: "select status from orders where id = '${captured.orderId}'" }
+          expect: { rows.length: 1, "rows[0].status": confirmed }
+          within: 10s
+    capture:
+      orderId: { from: url, regex: /orders/(\d+)$ }
