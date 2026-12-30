@@ -424,6 +424,8 @@ The repository is also the plugin. Claude Code reads `.claude-plugin/plugin.json
 and runs its own `dejavu mcp`. Keep each pair in sync, and bump `version` in both manifests on every release. Check it
 with `claude plugin validate .`.
 
+[How the plugin works](docs/plugin.md) explains what happens from installing it to recording a journey.
+
 ## Development
 
 ```bash
