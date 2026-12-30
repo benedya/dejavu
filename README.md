@@ -15,7 +15,7 @@ deterministic flow that you can replay later without AI.
 - **Extend it with MCP.** Plug in any part of your system you want to check, such as a database or an API, through its
   MCP server.
 
-For a closer look at the parts of the framework and how they work together, see [Components](docs/components.md).
+All the docs are listed in [docs](docs/README.md).
 
 ## Requirements
 
@@ -176,31 +176,6 @@ with a panel where you can pause and step through it. Use it only to look: the w
 
 After a run, `dejavu/report/html/index.html` shows each failure with a screenshot and a trace. The exit code is 0 when
 all passed, 1 when a journey failed, and 2 when the journeys could not run.
-
-## Connectors
-
-A connector is any MCP server, started by command or reached by URL. It is not the same as a connector in Claude: Dejavu
-itself is one of those, when you record from the side panel. Put the ones every journey uses in the config:
-
-```yaml
-connectors:
-  browser: { builtin: playwright }                                         # the page, through Playwright MCP
-  db: { mcp: { url: "${env.OCTOQUERY_URL:-http://localhost:3100/mcp}" } }   # OctoQuery: one SQL tool per database
-  api: { builtin: http, url: "${env.APP_URL}" }                             # calls the app's API (docs/http-connector.md)
-  jobs: { mcp: { command: npx, args: ["-y", "some-mcp-server@1.2.3"] } }    # pin the version
-  crm: { mcp: { url: "https://mcp.example.test", headers: { Authorization: "Bearer ${env.CRM_TOKEN}" } } }
-```
-
-A journey that acts on the page needs exactly one page connector. `do`, `expect.ui` and `capture` use it. The short forms
-(`click`, `text`, `count` and so on) become Playwright locators, and a check retries until it passes or `within` runs out
-(5 seconds by default). When a short form is not enough, call one of its tools directly, for example
-`mcp: { connector: browser, tool: browser_hover, args: { target: "getByRole(\"link\", { name: \"Cart\" })" } }`.
-
-Backend checks refuse a tool that declares that it changes data. OctoQuery runs each query in a read-only transaction.
-An external server may not declare this, so still give it read-only credentials, and only for a test environment.
-A `setup` or `teardown` that writes to the database needs an MCP server that allows writes, for example a second
-OctoQuery with `MCP_READ_ONLY=false` and a user that can write, kept to a test environment. The demo has both: `db_read` is
-read-only, and `db_write` can change every table.
 
 ## License
 

@@ -1,6 +1,8 @@
 # The http connector
 
-Calls your app's API directly, without the browser. It is part of Dejavu, so there is nothing to install.
+Calls your app's API directly, without the browser.
+
+**Install:** built in, nothing to install.
 
 ```yaml
 # dejavu/config.yaml
@@ -9,7 +11,7 @@ connectors:
 ```
 
 Use it when the API already answers what you want to check, such as "is order 42 confirmed?". Use a database connector,
-such as [OctoQuery](https://github.com/benedya/octoquery), when you need to look at the tables themselves.
+such as [OctoQuery](octoquery.md), when you need to look at the tables themselves.
 
 ## Tools
 
@@ -43,11 +45,11 @@ Test data made before the flow:
 
 ```yaml
 setup:
-  - name: Add a test product
+  - name: Add a test item
     call:
       - connector: api
         tool: request
-        args: { method: POST, path: /api/products, json: { name: Test mug, price: 12 } }
+        args: { method: POST, path: /api/items, json: { name: Test item } }
 ```
 
 To run it on its own as an MCP server, for example in the MCP Inspector: `npx dejavu serve http <url>`.
