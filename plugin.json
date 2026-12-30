@@ -4,6 +4,7 @@
   "version": "0.1.2",
   "description": "End-to-end tests for web apps: set up Dejavu in a project, and record user journeys with an AI agent that checks the page and the backend behind it.",
   "author": { "name": "benedya", "url": "https://github.com/benedya" },
+  "license": "MIT",
   "homepage": "https://github.com/benedya/dejavu",
   "repository": "https://github.com/benedya/dejavu",
   "keywords": ["testing", "e2e", "playwright", "mcp", "journeys"]

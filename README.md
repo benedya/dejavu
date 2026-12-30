@@ -434,3 +434,7 @@ make test      # its unit tests
 make format    # format the code with Biome
 make pack      # the package file, for another app
 ```
+
+## License
+
+Dejavu is released under the [MIT License](LICENSE).

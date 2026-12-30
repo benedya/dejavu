@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "End-to-end testing for the UI and the system state behind it",
   "type": "module",
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },
