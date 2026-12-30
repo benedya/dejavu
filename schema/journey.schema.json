@@ -103,7 +103,7 @@
         },
         "hasText": {
           "type": "string",
-          "description": "Keep only matches that contain this text, for example one product card out of many."
+          "description": "Keep only matches that contain this text, for example one card out of many."
         },
         "nth": {
           "type": "integer",
@@ -187,7 +187,7 @@
             },
             "hasText": {
               "type": "string",
-              "description": "Keep only matches that contain this text, for example one product card out of many."
+              "description": "Keep only matches that contain this text, for example one card out of many."
             },
             "nth": {
               "type": "integer",
@@ -269,7 +269,7 @@
             },
             "hasText": {
               "type": "string",
-              "description": "Keep only matches that contain this text, for example one product card out of many."
+              "description": "Keep only matches that contain this text, for example one card out of many."
             },
             "nth": {
               "type": "integer",
@@ -352,7 +352,7 @@
             },
             "hasText": {
               "type": "string",
-              "description": "Keep only matches that contain this text, for example one product card out of many."
+              "description": "Keep only matches that contain this text, for example one card out of many."
             },
             "nth": {
               "type": "integer",
@@ -426,7 +426,7 @@
             },
             "hasText": {
               "type": "string",
-              "description": "Keep only matches that contain this text, for example one product card out of many."
+              "description": "Keep only matches that contain this text, for example one card out of many."
             },
             "nth": {
               "type": "integer",
@@ -519,7 +519,7 @@
             },
             "hasText": {
               "type": "string",
-              "description": "Keep only matches that contain this text, for example one product card out of many."
+              "description": "Keep only matches that contain this text, for example one card out of many."
             },
             "nth": {
               "type": "integer",
@@ -616,7 +616,7 @@
               "oneOf": [
                 {
                   "type": "string",
-                  "description": "Path of the request, such as /api/checkout. Compares the path only, without the query."
+                  "description": "Path of the request, such as /api/items. Compares the path only, without the query."
                 },
                 {
                   "type": "object",

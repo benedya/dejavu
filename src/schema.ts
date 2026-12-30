@@ -33,7 +33,7 @@ const target: Schema = {
   text: string('Visible text of the element.'),
   css: string('CSS selector. Last resort, because it breaks when the markup changes.'),
   exact: { type: 'boolean', description: 'Match name, label or text exactly instead of as a substring.' },
-  hasText: string('Keep only matches that contain this text, for example one product card out of many.'),
+  hasText: string('Keep only matches that contain this text, for example one card out of many.'),
   nth: { type: 'integer', description: 'Which match to use when there are several. 0 is the first, -1 the last.' },
   within: { ...ref('target'), description: 'Narrow down to this target inside the element matched above.' },
 }
@@ -126,7 +126,7 @@ export const definitions: Record<string, Schema> = {
             },
             url: {
               oneOf: [
-                string('Path of the request, such as /api/checkout. Compares the path only, without the query.'),
+                string('Path of the request, such as /api/items. Compares the path only, without the query.'),
                 object(textMatcher, { minProperties: 1 }),
               ],
               description:

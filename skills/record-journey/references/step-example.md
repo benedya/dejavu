@@ -1,8 +1,9 @@
 # Example of a step
 
 One action on a certain product, a page check, a value read from the page, and a database check that uses it. The app's
-`dejavu/config.yaml` has `browser: { builtin: playwright }` for the page and `db` for the database, which is
-OctoQuery: its tools take the whole query as text.
+`dejavu/config.yaml` has `browser: { builtin: playwright }` for the page and a database connector called `db`. Any
+connector works the same way: take its name from the config, and its tool and `args` from what `list_connectors` shows
+for it.
 
 ```yaml
 - name: Add the Enamel mug to the cart
@@ -14,7 +15,7 @@ OctoQuery: its tools take the whole query as text.
       - text: { testId: cart-count, equals: "1" }
     backend:
       - connector: db
-        tool: sql_shop
+        tool: query
         args:
           query: select quantity from cart_items where cart_id = '${captured.cartId}'
         expect:
