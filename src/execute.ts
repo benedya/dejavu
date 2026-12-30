@@ -4,48 +4,28 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Browser } from './browser.js'
 import { assertTools, CALL_TIMEOUT, Connectors } from './connectors.js'
-import { interpolate, refuseQuotes, type Scope } from './interpolate.js'
+import { interpolate, refuseQuotes } from './interpolate.js'
 import { maskDeep, maskError, masker, maskFiles } from './mask.js'
-import { compare, type Mismatch, readPath } from './match.js'
+import { compare, readPath } from './match.js'
 import { milliseconds, poll } from './poll.js'
-import { CONNECT, itemId, type Kind, type Report, stepId } from './progress.js'
-import { formatResponse, type SeenResponse } from './response.js'
-import type { BackendCheck, Journey, Json, Step, ToolCall } from './types.js'
+import { CONNECT, itemId, stepId } from './progress.js'
+import { formatResponse } from './response.js'
+import type { BackendCheck } from './types/backend-check.js'
+import type { Failure } from './types/failure.js'
+import type { Journey } from './types/journey.js'
+import type { JourneyResult } from './types/journey-result.js'
+import type { Json } from './types/json.js'
+import type { Kind } from './types/kind.js'
+import type { Mismatch } from './types/mismatch.js'
+import type { Phase } from './types/phase.js'
+import type { Report } from './types/report.js'
+import type { Scope } from './types/scope.js'
+import type { Step } from './types/step.js'
+import type { StepResult } from './types/step-result.js'
+import type { ToolCall } from './types/tool-call.js'
 import { ACTION_TIMEOUT, describeAction, NAVIGATION_TIMEOUT, UI_CHECK_TIMEOUT } from './ui.js'
 
 const STATE_POLL_INTERVAL = 500
-
-export interface Failure {
-  message: string
-  call?: ToolCall
-  mismatches?: Mismatch[]
-  result?: unknown
-  /** The response a failed `response` check is about. */
-  response?: SeenResponse
-  attempts?: number
-  elapsed?: number
-}
-
-export type Phase = 'setup' | 'steps' | 'teardown'
-
-export interface StepResult {
-  phase: Phase
-  name: string
-  description?: string
-  status: 'passed' | 'failed' | 'not run'
-  duration: number
-  failures: Failure[]
-}
-
-export interface JourneyResult {
-  name: string
-  description?: string
-  runId: string
-  status: 'passed' | 'failed'
-  steps: StepResult[]
-  /** A screenshot and a trace of the browser, when the journey failed. */
-  files?: { name: 'screenshot' | 'trace'; path: string; contentType: string }[]
-}
 
 export class StepFailed extends Error {
   constructor(readonly failures: Failure[]) {

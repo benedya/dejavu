@@ -11,9 +11,10 @@ import { InvalidJourney, loadConfig, loadJourney, missingEnv } from './load.js'
 import { encodeOptions } from './playwright/options.js'
 import { milliseconds } from './poll.js'
 import { loadToken, startRemoteServer } from './remote.js'
-import { type BuiltinName, builtins } from './servers/index.js'
+import { builtins } from './servers/index.js'
 import { init } from './setup.js'
-import type { Journey } from './types.js'
+import type { BuiltinName } from './types/builtin-name.js'
+import type { Journey } from './types/journey.js'
 
 /** How long --watch waits after each action, so that someone can follow it. */
 const WATCH_DELAY = 2000

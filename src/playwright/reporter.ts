@@ -1,7 +1,8 @@
 import { relative } from 'node:path'
 import { styleText } from 'node:util'
 import type { FullResult, Reporter, TestCase, TestError, TestResult } from '@playwright/test/reporter'
-import { formatFailure, type JourneyResult } from '../execute.js'
+import { formatFailure } from '../execute.js'
+import type { JourneyResult } from '../types/journey-result.js'
 import { readOptions } from './options.js'
 
 type Style = Parameters<typeof styleText>[0]

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { type Config, ENV_FILE } from './config.js'
+import { ENV_FILE } from './config.js'
+import type { Config } from './types/config.js'
 
 const read = (file: string) => readFileSync(new URL(`../skills/record-journey/${file}`, import.meta.url), 'utf8')
 

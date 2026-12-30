@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { formatResponse, judgeResponse, type SeenResponse } from '../src/response.js'
+import { formatResponse, judgeResponse } from '../src/response.js'
+import type { SeenResponse } from '../src/types/seen-response.js'
 
 const seen: SeenResponse[] = [
   { method: 'GET', url: 'http://app.test/api/cart?x=1', status: 200, body: { count: 0 } },

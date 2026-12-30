@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { storedZip } from '../src/browser.js'
 import { masker, maskFiles, readZip, secretsFor } from '../src/mask.js'
 import { assertAllowed } from '../src/remote.js'
-import type { Journey } from '../src/types.js'
+import type { Journey } from '../src/types/journey.js'
 
 describe('masking', () => {
   it('masks a secret as written, inside JSON and inside a URL', () => {

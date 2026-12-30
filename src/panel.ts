@@ -1,7 +1,11 @@
 import { chromium, type Page } from '@playwright/test'
 import { PANEL_WIDTH } from './connectors.js'
-import { type Kind, type Plan, planJourney, type Report, type Status } from './progress.js'
-import type { Journey } from './types.js'
+import { planJourney } from './progress.js'
+import type { Journey } from './types/journey.js'
+import type { Kind } from './types/kind.js'
+import type { Plan } from './types/plan.js'
+import type { Report } from './types/report.js'
+import type { Status } from './types/status.js'
 
 const CLOSE_AFTER = 10 // seconds
 

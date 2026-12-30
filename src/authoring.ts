@@ -3,28 +3,29 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Document, isNode, isScalar, isSeq, type Node, parseDocument, visit } from 'yaml'
 import { Browser } from './browser.js'
-import { CONFIG_FILE, type Config, resolveConfig } from './config.js'
+import { CONFIG_FILE, resolveConfig } from './config.js'
 import { Connectors } from './connectors.js'
 import { createScope, formatFailure, runBackendCheck, runStep } from './execute.js'
 import { appGuide, guide, instructions } from './guide.js'
-import { interpolate, type Scope } from './interpolate.js'
+import { interpolate } from './interpolate.js'
 import { assertValid, parseJourney } from './load.js'
 import { maskTools, secretsFor } from './mask.js'
 import { listResponses } from './response.js'
 import { definitions } from './schema.js'
-import { defineServer, type ToolDefinition } from './servers/define.js'
+import { defineServer } from './servers/define.js'
 import { assertStable } from './stable.js'
-import {
-  type Action,
-  type BackendCheck,
-  type Capture,
-  type Connector,
-  isPageConnector,
-  type Journey,
-  type Scalar,
-  type Step,
-  type UiCheck,
-} from './types.js'
+import type { Action } from './types/action.js'
+import type { BackendCheck } from './types/backend-check.js'
+import type { Capture } from './types/capture.js'
+import type { Config } from './types/config.js'
+import type { Connector } from './types/connector.js'
+import { isPageConnector } from './types/connector.js'
+import type { Journey } from './types/journey.js'
+import type { Scalar } from './types/scalar.js'
+import type { Scope } from './types/scope.js'
+import type { Step } from './types/step.js'
+import type { ToolDefinition } from './types/tool-definition.js'
+import type { UiCheck } from './types/ui-check.js'
 
 interface Session {
   browser: Browser

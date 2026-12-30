@@ -1,32 +1,15 @@
 import { describeMatcher } from './match.js'
 import { describeRequest } from './response.js'
-import type { BackendCheck, Journey, Step, ToolCall, UiCheck } from './types.js'
+import type { BackendCheck } from './types/backend-check.js'
+import type { Journey } from './types/journey.js'
+import type { Kind } from './types/kind.js'
+import type { Plan } from './types/plan.js'
+import type { PlanItem } from './types/plan-item.js'
+import type { PlanStep } from './types/plan-step.js'
+import type { Step } from './types/step.js'
+import type { ToolCall } from './types/tool-call.js'
+import type { UiCheck } from './types/ui-check.js'
 import { describeAction, describeTarget, describeToolCall } from './ui.js'
-
-export type Kind = 'connect' | 'call' | 'do' | 'ui' | 'capture' | 'backend'
-export type Status = 'running' | 'passed' | 'failed'
-
-/** Told about every step and every part of it, by the ids that `planJourney` gives them. */
-export type Report = (id: string, status: Status, reason?: string) => void
-
-export interface PlanItem {
-  id: string
-  kind: Kind
-  text: string
-  /** The fields that a check compares, each with its rule, such as `status` and `equals 200`. */
-  fields?: [path: string, rule: string][]
-}
-export interface PlanStep {
-  id: string
-  name: string
-  description?: string
-  items: PlanItem[]
-}
-export interface Plan {
-  name: string
-  description?: string
-  steps: PlanStep[]
-}
 
 export const CONNECT = 'connect'
 export const stepId = (phase: string, index: number) => `${phase}.${index}`

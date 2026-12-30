@@ -3,10 +3,14 @@ import { dirname, join, relative } from 'node:path'
 import { parseEnv } from 'node:util'
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv'
 import { isNode, LineCounter, parseDocument } from 'yaml'
-import { CONFIG_FILE, type Config, type ConfigFile, ENV_NAME, findConfigFile, resolveConfig } from './config.js'
+import { CONFIG_FILE, ENV_NAME, findConfigFile, resolveConfig } from './config.js'
 import { references } from './interpolate.js'
 import { configSchema, definitions, journeySchema } from './schema.js'
-import { isPageConnector, type Journey, type Step } from './types.js'
+import type { Config } from './types/config.js'
+import type { ConfigFile } from './types/config-file.js'
+import { isPageConnector } from './types/connector.js'
+import type { Journey } from './types/journey.js'
+import type { Step } from './types/step.js'
 
 const ajv = new Ajv({ allErrors: true, strict: false, verbose: true })
 const validateJourney = ajv.compile(journeySchema)

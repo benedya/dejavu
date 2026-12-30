@@ -10,7 +10,10 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
 import { chromium } from '@playwright/test'
 import { builtins } from './servers/index.js'
-import { type Connector, isPageConnector, type Journey, type ToolCall } from './types.js'
+import type { Connector } from './types/connector.js'
+import { isPageConnector } from './types/connector.js'
+import type { Journey } from './types/journey.js'
+import type { ToolCall } from './types/tool-call.js'
 
 export const CALL_TIMEOUT = 15_000
 const CONNECT_TIMEOUT = 60_000 // npx may have to download a server first.

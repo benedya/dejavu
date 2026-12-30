@@ -3,7 +3,8 @@ import { extname, join } from 'node:path'
 import { inflateRawSync } from 'node:zlib'
 import { storedZip } from './browser.js'
 import { references } from './interpolate.js'
-import type { Journey, Json } from './types.js'
+import type { Journey } from './types/journey.js'
+import type { Json } from './types/json.js'
 
 /** Shorter values would hide too much ordinary text, so they are not masked. */
 const MIN_SECRET = 4

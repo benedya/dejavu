@@ -1,15 +1,6 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-
-export interface ToolDefinition {
-  name: string
-  description: string
-  /** JSON Schema of the arguments. */
-  input: Record<string, unknown>
-  /** True when the tool never changes anything. State checks refuse tools that say false. */
-  readOnly: boolean
-  run: (args: any) => Promise<Record<string, unknown> | string>
-}
+import type { ToolDefinition } from '../types/tool-definition.js'
 
 /** A refused connection arrives as an AggregateError without a message: one error per address tried. */
 function messageOf(error: unknown): string {

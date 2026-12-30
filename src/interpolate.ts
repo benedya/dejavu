@@ -1,11 +1,5 @@
-import type { Json } from './types.js'
-
-export interface Scope {
-  env: Record<string, string | undefined>
-  run: { id: string }
-  vars: Record<string, Json>
-  captured: Record<string, Json>
-}
+import type { Json } from './types/json.js'
+import type { Scope } from './types/scope.js'
 
 export interface Reference {
   space: string
