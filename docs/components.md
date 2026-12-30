@@ -1,6 +1,6 @@
 # Components
 
-![The recording MCP server and the command line both use the runner. The runner reads the journeys from the app's dejavu folder, compares answers with the matcher, reports results, and reaches the app through the connectors that the app plugs in.](components.png)
+![The recording MCP server and the command line both use the runner. The runner reads the journeys from the app's dejavu folder, compares answers with the matcher, reports results, and reaches the app through the connectors that the app plugs in.](images/components.png)
 
 | Part | What it does | Code |
 | --- | --- | --- |

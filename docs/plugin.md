@@ -3,7 +3,7 @@
 The plugin gives an AI agent, such as Claude Code, two skills and the Dejavu MCP server. It does not contain a working
 Dejavu: that is installed in each project, and the plugin starts the one it finds there.
 
-![In the AI agent, the plugin's MCP server runs the MCP server in the project, and the skills help create journeys in its dejavu/ folder.](plugin.png)
+![In the AI agent, the plugin's MCP server runs the MCP server in the project, and the skills help create journeys in its dejavu/ folder.](images/plugin.png)
 
 ## 1. Installing the plugin
 

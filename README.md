@@ -1,67 +1,77 @@
 # Dejavu
 
-End-to-end testing for the UI and the system state behind it.
+A testing framework (a QA agent) for the UI and the system state behind it (the backend).
 
 ## The idea
 
-A page can say "Thank you" while the order was never saved. So Dejavu checks the UI **and** the backend behind it.
+Tell your AI agent what to click and what you expect on the frontend and the backend. Dejavu turns it into a
+deterministic flow that you can replay later without AI.
 
-![An AI agent records once and saves journey files. Dejavu replays them without AI: it acts on and checks the UI, and checks the backend.](docs/how-it-works.png)
+![An AI agent records once and saves journey files. Dejavu replays them without AI: it acts on and checks the UI, and checks the backend.](docs/images/how-it-works.png)
 
-- **Record once, with AI.** You describe the flow, and an AI agent records it as a journey file.
-- **Replay any time, without AI.** Dejavu runs the file, and the same rules decide pass or fail every time.
-- **Connect anything through MCP.** The browser, the database and the API are all reached through MCP connectors.
+- **Record once, with AI.** The agent tries each step and check as you go, and saves the flow as a journey file.
+- **Replay any time, without AI.** Run the file in the console, or in a visible browser to watch it. The same rules
+  decide pass or fail every time.
+- **Extend it with MCP.** Plug in any part of your system you want to check, such as a database or an API, through its
+  MCP server.
 
 For a closer look at the parts of the framework and how they work together, see [Components](docs/components.md).
 
-## Add it to your app
+## Requirements
 
-You need Node 22 or newer, and your app running on your computer, for example on `http://localhost:5173`. There are
-two ways to start.
+- **Node 22 or newer**, with npm, and **git** to fetch Dejavu from GitHub.
+- **Your app running** where Dejavu can reach it, for example on `http://localhost:5173`.
+- **An AI agent** such as Claude Code or Codex, only to set up and record. Replaying needs no AI.
+- **Chromium for Playwright**, which `npx dejavu browser` downloads once per computer. The setup skill does it for you.
+- **Optional:** an MCP server for each backend part you want to check, such as a database.
 
-**Let an AI agent set it up.** Install the Dejavu plugin. It holds the two skills, `setup-dejavu` and
-`record-journey`, and the Dejavu MCP server, the small program that gives the agent its recording tools.
+## Installation
 
-| AI agent | Install |
-| --- | --- |
-| Claude Code | `claude plugin marketplace add benedya/dejavu`, then `claude plugin install dejavu@dejavu` |
-| Claude desktop app | In the plugin directory, **Add marketplace** `benedya/dejavu`, then install **dejavu** |
-| Codex | `codex plugin marketplace add benedya/dejavu`, then install **dejavu** from the plugin directory |
-| Others | The skills only: `npx skills add benedya/dejavu --skill setup-dejavu record-journey`, from the app's folder |
+### Using an AI agent
 
-Then start the agent in the app's folder and ask: "Set up Dejavu in this project." The `setup-dejavu` skill has it
-install Dejavu and its browser, run `dejavu init`, fill in the config for your app, and connect the Dejavu MCP server
-(with the plugin, it is already there). It asks before it changes the project, and never asks for a password: test users
-go in `dejavu/.env`, which you fill in yourself. The MCP server starts only once Dejavu is installed and the agent
-restarts, so it asks you to restart it. Then say "record a journey".
+1. Install the Dejavu plugin. It holds the two skills, `setup-dejavu` and `record-journey`, and the Dejavu MCP server,
+   the small program that gives the agent its recording tools.
 
-The plugin's MCP server runs the Dejavu installed in the project the agent works in, and never downloads one. In a
-project without Dejavu it does not start, and says why. The plugin has been tried with Claude Code; Codex and other
-agents that read [Agent Plugins](https://agent-plugins.org/) should work the same way. Run `claude plugin update
-dejavu@dejavu` to get a newer version.
+   | AI agent | Install |
+   | --- | --- |
+   | Claude Code | `claude plugin marketplace add benedya/dejavu`, then `claude plugin install dejavu@dejavu` |
+   | Claude desktop app | In the plugin directory, **Add marketplace** `benedya/dejavu`, then install **dejavu** |
+   | Codex | `codex plugin marketplace add benedya/dejavu`, then install **dejavu** from the plugin directory |
+   | Others | See [How the plugin works](docs/plugin.md#other-ai-agents) |
 
-**Or do it by hand.** The steps below take an app from nothing to a first passing journey.
+2. Start the agent in your project's folder, and ask: "Set up Dejavu in this project." It asks for your app's address,
+   then installs Dejavu and its browser, and creates the `dejavu/` folder. It changes nothing outside `dejavu/`,
+   `package.json` and the lock file.
+3. Restart the agent when it asks you to, so that the Dejavu MCP server starts.
 
-### 1. Install Dejavu
+ Run `claude plugin update dejavu@dejavu` to get a newer plugin.
 
-Dejavu is not on npm yet, so build it from this repository and install the file into your app:
+### Manual installation
+
+#### 1. Build Dejavu
+
+Dejavu is not on npm yet, and the npm package called `dejavu` is a different project. So build it from this
+repository:
 
 ```bash
-git clone git@github.com:benedya/dejavu.git && cd dejavu
+git clone https://github.com/benedya/dejavu.git && cd dejavu
 npm install
 make pack                                   # writes build/dejavu-0.1.0.tgz
 ```
 
+#### 2. Install it in your app
+
+Copy the package into the app, so that the lock file points to a file that is committed with it, and install it with
+your package manager:
+
 ```bash
 cd /path/to/your-app
-npm i -D /path/to/dejavu/build/dejavu-0.1.0.tgz
+mkdir -p dejavu/vendor && cp /path/to/dejavu/build/dejavu-0.1.0.tgz dejavu/vendor/
+npm i -D ./dejavu/vendor/dejavu-0.1.0.tgz   # or pnpm add -D, or yarn add -D
 npx dejavu browser                          # the browser, once per computer
 ```
 
-The npm package called `dejavu` is a different project, so Dejavu will need another name, such as a scoped one, when it
-is published. Then the first two commands become one `npm i -D`.
-
-### 2. Create the dejavu/ folder
+#### 3. Create the dejavu/ folder
 
 ```bash
 npx dejavu init --base-url http://localhost:5173
@@ -91,132 +101,21 @@ connectors:
 Write `${env.APP_URL:-http://localhost:5173}` instead, if CI or a teammate runs the app somewhere else.
 [docs/config.md](docs/config.md) describes every field.
 
-### 3. Write a first journey
+#### 4. Install the plugin
 
-Save this as `dejavu/journeys/home.journey.yaml`, with a heading and a link that your home page really has:
+Install the Dejavu plugin as in step 1 of [Using an AI agent](#using-an-ai-agent), then restart the agent. It gives the
+agent the recording tools and the recording skill. The plugin's MCP server runs the Dejavu you installed in step 2.
 
-```yaml
-name: Open the home page
-steps:
-  - name: The home page shows its heading
-    do:
-      - goto: /
-    expect:
-      ui:
-        - visible: { role: heading, name: Welcome }
-  - name: The About link opens the About page
-    do:
-      - click: { role: link, name: About }
-    expect:
-      ui:
-        - url: { contains: /about }
-```
+## How to use it
 
-`role` and `name` are what a screen reader announces, so they stay stable when the markup changes.
-[docs/journeys.md](docs/journeys.md) lists every action and check.
+1. Open your AI agent in the project where Dejavu is installed.
+2. Type "Record a new journey".
+3. Follow the agent's instructions. It asks what to do and what to check on the page and in the backend, one step at a
+   time, and saves the journey in `dejavu/journeys/`.
 
-### 4. Run it
+To change a saved journey later, type "Edit the <name> journey".
 
-```bash
-npx dejavu validate             # checks the config and the journeys, without running anything
-npx dejavu run home             # runs dejavu/journeys/home.journey.yaml
-npx dejavu run home --watch     # the same in a visible browser, 2 seconds per action
-npx dejavu run                  # every journey
-```
-
-The terminal shows each step with ✓ or ✗. After a failure it shows what was expected and what was found, and
-`dejavu/report/html/index.html` has a screenshot and a trace that replays every action.
-
-### 5. Install the recording skill
-
-The skill teaches an AI agent how to record a journey with you: what to ask, which checks to add, and how to save the
-file. Install it with the [skills](https://www.skills.sh/) CLI, from the app's folder:
-
-```bash
-npx skills add benedya/dejavu --skill record-journey                # asks which agents to install it for
-npx skills add benedya/dejavu --skill record-journey -a claude-code  # Claude Code only, into .claude/skills
-```
-
-Add `-g` to install it for your user instead of this app, and run `npx skills update` to get a newer version. The skill
-records nothing by itself: the agent also needs the Dejavu MCP server from the next step.
-
-### 6. Record journeys with an AI agent
-
-Instead of writing journeys by hand, describe a flow to an AI agent and record it step by step. The agent clicks
-through your app, adds the checks you ask for, and saves the journey file. Add the Dejavu MCP server to the agent: a
-small program on your computer that gives the agent the recording tools, and that the agent starts by itself. For
-Claude Code, from the app's folder:
-
-```bash
-claude mcp add dejavu -- npx dejavu mcp
-```
-
-Then ask: "Record a journey: open the home page, click About, and check that the About page shows the team." Other
-agents that support MCP servers should work with `npx dejavu mcp` too, but only Claude Code has been tried. See
-[Recording with an agent](#recording-with-an-agent).
-
-### 7. Check the system behind the page
-
-To check the database, an API or anything else, add an MCP server for it as a connector. For a Postgres or MySQL
-database, [OctoQuery](https://github.com/benedya/octoquery) gives a read-only SQL tool:
-
-```yaml
-connectors:
-  browser: { builtin: playwright }
-  db: { mcp: { url: "http://localhost:3100/mcp" } }
-  api: { builtin: http, url: "http://localhost:5173" }   # calls your API, see docs/http-connector.md
-```
-
-A step can then check what the page did, for example that an order was saved:
-
-```yaml
-    capture:
-      orderId: { from: url, regex: "/orders/(\\d+)$" }   # read from an address such as /orders/42
-    expect:
-      backend:
-        - connector: db
-          tool: sql_main            # OctoQuery's tool for the database named main
-          args: { query: "select status from orders where id = '${captured.orderId}'" }
-          expect: { "rows[0].status": confirmed }
-          within: 10s               # keep retrying, for work done in the background
-```
-
-Give such servers read-only access to a test database. The [demo](#try-the-demo) runs OctoQuery next to its database.
-
-### 8. Add test users and secrets
-
-When a journey signs in, put the user in `dejavu/.env`, which git ignores, and use it by name:
-
-```bash
-# dejavu/.env
-APP_USER_EMAIL=tester@example.test
-APP_USER_PASSWORD=a-test-password
-```
-
-```yaml
-      - fill: { label: Email, value: "${env.APP_USER_EMAIL}" }
-      - fill: { label: Password, value: "${env.APP_USER_PASSWORD}" }
-```
-
-Dejavu shows these values as `***` everywhere, and an agent that records sees only the names. See
-[Test data and secrets](#test-data-and-secrets).
-
-### 9. Run it in CI
-
-Start the app, then run every journey. Set the test data as environment variables instead of `dejavu/.env`:
-
-```bash
-npm ci
-npx playwright install --with-deps chromium
-npx dejavu run                  # exit code 0: all passed, 1: a journey failed, 2: could not run
-```
-
-Keep `dejavu/report/` as a build artifact: it has the HTML report, `junit.xml`, and the screenshot and trace of each
-failure.
-
-### 10. Commit
-
-Commit `dejavu/config.yaml`, `dejavu/.gitignore` and `dejavu/journeys/`. Never commit `dejavu/.env`.
+[docs/journeys.md](docs/journeys.md) describes every field of a journey file.
 
 ## Test data and secrets
 
@@ -238,45 +137,23 @@ SHOP_BUYER_PASSWORD=ada-demo-password
   shorter than 4 characters, so that a value such as `1` does not garble the output. Screenshots and videos cannot be
   masked, so a value that shows on the page, such as an email, can be seen in the screenshot of a failure.
 - **Missing values:** a run stops before its first step, and names the variables it needs.
-- **From the side panel:** a journey may use only the names in `dejavu/.env`, not the rest of the environment.
 
 ## Try the demo
 
-You need Docker as well.
+The demo is a small shop with journeys already recorded. You need Docker as well.
 
 ```bash
+git clone git@github.com:benedya/dejavu.git && cd dejavu
 npm install
 npm run build
 npx playwright install chromium
 cd examples/shop
-make run-demo
-make test
+make run-demo                       # starts the shop
+make watch JOURNEY=guest-checkout   # replays the guest checkout in a browser
 ```
 
-The shop is at <http://localhost:3000>. `make run-demo` also starts [OctoQuery](https://github.com/benedya/octoquery) at
-<http://localhost:3100/mcp>, built from a pinned commit, with the shop's read-only database user. The journeys check the
-database through it. A second OctoQuery at <http://localhost:3101/mcp> can write, for `setup`. Set `APP_PORT`,
-`DB_PORT`, `OCTOQUERY_READ_PORT` or `OCTOQUERY_WRITE_PORT` if a port is taken, and then `APP_URL`, `OCTOQUERY_READ_URL` or
-`OCTOQUERY_WRITE_URL` for the journeys. A shop database from before `db_read` and `db_write` lacks their users: `docker compose down -v`
-in `examples/shop` deletes that database, and `make run-demo` creates a new one. `make stop-demo` stops everything. `make test JOURNEY=guest-checkout`
-runs one journey, and `make watch` runs them in a visible browser with the progress panel.
-
-To see a backend failure that the page does not show, run `docker compose stop octoquery-read` and then the journeys again.
-
-The shop has three demo users. A guest can shop and check out, and a signed-in user's cart and orders are stored under
-their account.
-
-| Email | Password |
-| --- | --- |
-| `ada@shop.test` | `ada-demo-password` |
-| `grace@shop.test` | `grace-demo-password` |
-| `alan@shop.test` | `alan-demo-password` |
-
-The signed-in journey starts on the login page and signs in with `SHOP_BUYER_EMAIL` and `SHOP_BUYER_PASSWORD` from
-`dejavu/.env`, which `make run-demo` copies from `dejavu/.env.example` the first time. Edit that file, or set the variables, to sign in as Grace. A user keeps one cart
-between visits, so journeys that run at the same time should each sign in as a different user. The users
-are created with a fresh database: after pulling this change, run `docker compose down -v` in `examples/shop` once,
-which deletes the demo's data, and then `make run-demo`.
+The shop opens at <http://localhost:3000>. Run `make test` to replay every journey in the console, and `make stop-demo`
+to stop the shop.
 
 ## Commands
 
@@ -294,57 +171,11 @@ dejavu token                 copy that server's secret token, and make one the f
 dejavu serve <name> <url>    a built-in connector as an MCP server on stdio (http)
 ```
 
-A journey can be given by its name, such as `npx dejavu run checkout`, which finds
-`dejavu/journeys/checkout.journey.yaml` from anywhere in the app. A file or folder path works too.
+Give a journey by its name, such as `npx dejavu run checkout`, or by its path. Add `--watch` to see it in a browser,
+with a panel where you can pause and step through it. Use it only to look: the wait after each action can hide problems.
 
-`run` writes the report folder with an HTML report, `junit.xml`, and for each failure a screenshot and a Playwright
-trace from Playwright MCP. Each journey gets its own Playwright MCP server and a fresh browser profile, so journeys can run
-in parallel.
-
-To watch a journey, add `--watch`, such as `npx dejavu run checkout --watch`. It shows the browser and waits 2 seconds
-after each action. Give another wait in seconds, such as `--watch 5` or `--watch 0.5`. It does what `--headed --delay 2s`
-does. Two windows open: the progress panel at the left, and
-the browser that Playwright MCP drives next to it, with a mouse pointer that moves to each element, an outline around
-it and a ring where it clicks. The active step is open; click any
-other step to open it too. Each line has its key from the journey file, such as `do`, `expect.ui` or `expect.backend`. **Pause** stops before the next action or check. While paused, **Run next action** or
-**Run next check** runs just that one, and **Play** continues. The panel closes 10 seconds after the end, unless you
-press **Keep open**. **Minimize** turns the panel into a small bar with the current step; click the bar to get it back.
-
-A watched run is for looking, not for testing: the delay can hide problems that only show at full speed. Leave `--delay`
-out of real test runs.
-
-Exit codes: 0 all passed, 1 a journey failed, 2 the journeys could not run.
-
-## Journey format
-
-[docs/journeys.md](docs/journeys.md) describes every field of a journey, and [docs/config.md](docs/config.md) every
-field of the config. [signed-in-checkout.journey.yaml](examples/shop/dejavu/journeys/signed-in-checkout.journey.yaml) is a complete example.
-
-**Order inside a step:** `do`, then `expect.ui`, then `capture`, then `expect.backend`.
-
-**Backend checks** all have the same shape, whatever the connector:
-
-```yaml
-- connector: db                   # an entry in `connectors`
-  tool: sql_shop                  # an MCP tool of that connector, here OctoQuery's
-  args: { query: "select status, created_at from orders where id = '${captured.orderId}'" }
-  expect: { "rows[0].status": confirmed }
-  within: 10s                     # retry every 500 ms until it passes; without it, check once
-  capture: { orderDate: "rows[0].created_at" }   # optional
-```
-
-- **Matchers:** `equals`, `contains`, `matches`, `count`, `exists`, `absent`, `gt`, `lt`. A bare value means `equals`.
-  `12` and `"12"` are equal, because YAML, captures and database drivers disagree on types.
-- **Variables:** `${env.X}`, `${env.X:-default}`, `${run.id}`, `${vars.x}`, `${captured.x}`. Write `$${` for a literal `${`.
-- **Values inside a query:** OctoQuery takes the whole query as text, with no parameters. So a captured value or var
-  inside a `query` or `sql` argument is refused if it has a quote or a backslash, because it could change the query.
-- **`within` in a target** (`{ testId: product-card, nth: 0, within: { role: button } }`) narrows down to something inside
-  the element.
-- **`description`** (optional, on a step or on the journey) says what it proves, and anything that helps explain a
-  failure. The terminal prints a step's description under it when it fails, and the progress panel shows it when you
-  point at the step.
-- **`setup` and `teardown`** take the same steps, plus `call`, which may use tools that change data. Teardown also runs
-  after a failed step.
+After a run, `dejavu/report/html/index.html` shows each failure with a screenshot and a trace. The exit code is 0 when
+all passed, 1 when a journey failed, and 2 when the journeys could not run.
 
 ## Connectors
 
@@ -370,70 +201,6 @@ An external server may not declare this, so still give it read-only credentials,
 A `setup` or `teardown` that writes to the database needs an MCP server that allows writes, for example a second
 OctoQuery with `MCP_READ_ONLY=false` and a user that can write, kept to a test environment. The demo has both: `db_read` is
 read-only, and `db_write` can change every table.
-
-## Recording with an agent
-
-Add the Dejavu MCP server to your agent. For Claude Code, from the app's folder:
-
-```bash
-claude mcp add dejavu -- npx dejavu mcp
-```
-
-Dejavu opens its own browser through Playwright MCP, with the app and the connectors from the config. Then describe
-the flow: "Open the catalog, a list of products should appear. Add the first one to the cart, and there should be a new
-entry in the database." The agent follows the [record-journey skill](skills/record-journey/SKILL.md),
-which you installed in step 5, and which the Dejavu MCP server's `get_started` tool also hands out. It only records actions and checks that work, and refuses this run's generated and
-captured values when they are typed as literals. The journey is saved in the journeys folder, without the settings that
-come from the config. Review the file, then commit it.
-
-### Editing a saved journey
-
-Ask the agent: "Edit the checkout journey." It opens the journey in Dejavu's browser, runs its first step, lists the
-steps and asks what to change. It then replays up to the step in question, where you can add, change or remove steps
-and checks as when recording. When you're done, it replays the steps after the change, and saves to the same file only
-if they still pass. Steps that you didn't change keep their text and comments.
-
-To try the recording tools by hand, without an agent, run `make inspect` in the demo. It opens the MCP Inspector.
-
-## Recording from the Claude in Chrome side panel
-
-Here Claude clicks in your own Chrome, and Dejavu checks the system and saves the journey. Recording in Dejavu's own browser
-(above) is preferred: only there can a journey check the requests the page makes (`response` checks). Claude reaches its own
-connectors from the internet, so this needs a tunnel. The demo's Makefile uses [zrok](https://zrok.io).
-
-```bash
-npx dejavu mcp --http                    # first terminal: the server, on this computer only (make serve)
-zrok share public http://127.0.0.1:3333     # second terminal: prints the public address (make tunnel)
-npx dejavu token                         # copies the secret token (make token)
-```
-
-Add a custom connector in Claude with the public address plus `/mcp`, and the token as its API key. There is no skill
-to install here: the Dejavu MCP server's `get_started` tool gives Claude the same recording instructions as the skill.
-Stop the tunnel when you are done: whoever has the token can read the test database and save journeys in the journeys
-folder.
-
-The server takes the app and the connectors from the config. A journey that arrives over HTTP leaves them out, cannot have
-`setup` or `teardown`, and cannot call the page connector's tools directly, because those can run any code in the browser.
-Its replay still goes through Playwright MCP. Delete the token file and restart to get a new token.
-
-## The plugin
-
-The repository is also the plugin. Claude Code reads `.claude-plugin/plugin.json` and `.mcp.json`, and its marketplace
-`.claude-plugin/marketplace.json`. Codex and other agents read `plugin.json` and `mcp.json`, and Codex its marketplace
-`.agents/plugins/marketplace.json`. All share `skills/`. Both MCP files start `plugin/mcp.mjs`, which finds the project
-and runs its own `dejavu mcp`. Keep each pair in sync, and bump `version` in both manifests on every release. Check it
-with `claude plugin validate .`.
-
-[How the plugin works](docs/plugin.md) explains what happens from installing it to recording a journey.
-
-## Development
-
-```bash
-make build     # the framework
-make test      # its unit tests
-make format    # format the code with Biome
-make pack      # the package file, for another app
-```
 
 ## License
 
