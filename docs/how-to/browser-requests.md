@@ -1,7 +1,7 @@
-# Checking the browser's own requests
+# How to check the browser's own requests
 
 Your app's page sends these requests, not Dejavu. Dejavu only watches them in the browser. To have Dejavu call the API
-itself, use the [http connector](connectors/http.md).
+itself, use the [http connector](../connectors/http.md).
 
 A journey can check the response to such a request, such as the POST behind a "Place order" button:
 
@@ -27,4 +27,4 @@ server stored.
 - It works only in the browser that Dejavu drives, not when recording in your own browser through the Claude extension.
 - It doesn't see WebSockets, or requests your server makes to other services.
 
-[Journey files](journeys.md) describe the `url`, `status` and `body` matchers.
+[Journey files](../journeys.md) describe the `url`, `status` and `body` matchers.

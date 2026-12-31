@@ -168,6 +168,7 @@ capture:
 
 `from` is required: `url`, `text`, `value` (of a field), `attribute` (with `attribute`), or `mcp` (with a `call`).
 `target` says which element, and `regex` keeps its first group.
+[How to capture a value](how-to/capture.md) explains when a capture runs and how long its value lives.
 
 ## Variables
 

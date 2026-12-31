@@ -4,7 +4,9 @@
 | --- | --- |
 | [How the plugin works](plugin.md) | What the plugin installs, and how its MCP server and skills work together. |
 | [Journey files](journeys.md) | Every action, check and variable of a journey file. |
-| [Checking the browser's own requests](browser-requests.md) | Checking the requests your app's page sends, and their responses. |
+| How to | |
+| &nbsp;&nbsp;[Capture a value](how-to/capture.md) | Keep a value from the page or the backend for later steps. |
+| &nbsp;&nbsp;[Check the browser's own requests](how-to/browser-requests.md) | Check the requests your app's page sends, and their responses. |
 | [dejavu/config.yaml](config.md) | Every field of the config, and where test data goes. |
 | [Connectors](connectors/README.md) | How Dejavu reaches the page, the API and the database. |
 | &nbsp;&nbsp;[Playwright](connectors/playwright.md) | The built-in connector for the page. |
