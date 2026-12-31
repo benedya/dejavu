@@ -12,6 +12,6 @@ git clone --quiet --depth 1 git@github.com:benedya/dejavu.git "$tmp/dejavu" 2>/d
 cd "$tmp/dejavu"
 npm ci --workspaces=false --no-audit --no-fund --loglevel=error >&2
 npm run --silent build >&2
-rm -f "$project"/dejavu/vendor/dejavu-*.tgz
+rm -f "$project"/dejavu/vendor/benedya-dejavu-*.tgz
 file=$(npm pack --ignore-scripts --silent --pack-destination "$project/dejavu/vendor")
 echo "dejavu/vendor/$file"

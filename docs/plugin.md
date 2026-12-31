@@ -40,8 +40,9 @@ config and journeys are. So the script uses the first of these that is set and i
 2. `PWD`: the folder you started another agent in, such as Codex
 3. The folder the script was started in
 
-**It finds the project's Dejavu.** It looks for `node_modules/dejavu/bin/dejavu.js` in that folder, then in each parent,
-so it also works from a package inside a monorepo.
+**It finds the project's Dejavu.** It looks for `node_modules/@benedya/dejavu` in that folder, then in each parent, so it
+also works from a package inside a monorepo. It runs the package only when its `package.json` gives that name, because
+the npm package called `dejavu` is a different project.
 
 **It starts `dejavu mcp` there.** The server runs in the project folder, so it finds `dejavu/config.yaml` the way the
 other commands do. The script passes the agent's messages straight through, stops the server when the agent stops it,

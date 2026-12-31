@@ -7,6 +7,6 @@
     "journeys:watch": "dejavu run --watch"
   },
   "devDependencies": {
-    "dejavu": "file:.."
+    "@benedya/dejavu": "file:.."
   }
 }

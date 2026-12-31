@@ -56,7 +56,7 @@ repository:
 ```bash
 git clone https://github.com/benedya/dejavu.git && cd dejavu
 npm install
-make pack                                   # writes build/dejavu-0.1.0.tgz
+make pack                                   # writes build/benedya-dejavu-0.1.0.tgz
 ```
 
 #### 2. Install it in your app
@@ -66,9 +66,9 @@ your package manager:
 
 ```bash
 cd /path/to/your-app
-mkdir -p dejavu/vendor && cp /path/to/dejavu/build/dejavu-0.1.0.tgz dejavu/vendor/
-npm i -D ./dejavu/vendor/dejavu-0.1.0.tgz   # or pnpm add -D, or yarn add -D
-npx dejavu browser                          # the browser, once per computer
+mkdir -p dejavu/vendor && cp /path/to/dejavu/build/benedya-dejavu-0.1.0.tgz dejavu/vendor/
+npm i -D ./dejavu/vendor/benedya-dejavu-0.1.0.tgz   # or pnpm add -D, or yarn add -D
+npx dejavu browser                                  # the browser, once per computer
 ```
 
 #### 3. Create the dejavu/ folder

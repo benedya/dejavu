@@ -3,9 +3,9 @@
 //
 // A plugin's MCP server starts in the plugin's own folder, so this finds the project first: Claude Code names it in
 // CLAUDE_PROJECT_DIR, and other agents start from it, which PWD still shows. It runs the project's own Dejavu from
-// node_modules, and never downloads one: the npm package called "dejavu" is a different project.
+// node_modules, and never downloads one.
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,23 +15,41 @@ const candidates = [process.env.CLAUDE_PROJECT_DIR, process.env.PWD, process.cwd
   .map((dir) => resolve(dir))
 const project = candidates.find((dir) => dir !== pluginRoot) ?? process.cwd()
 
-/** The project's own dejavu command, in this folder or a parent's node_modules. */
+// Dejavu's name on npm. The plain name "dejavu" belongs to a different project, so a package runs only when its own
+// package.json gives this name.
+const PACKAGE = '@benedya/dejavu'
+
+const nameOf = (folder) => {
+  try {
+    return JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).name
+  } catch {
+    return undefined
+  }
+}
+
+/** The project's own Dejavu, in this folder or a parent's node_modules, and any package called plain "dejavu" on the way. */
 function findDejavu(from) {
+  let other
   for (let dir = from; ; dir = dirname(dir)) {
-    const bin = join(dir, 'node_modules', 'dejavu', 'bin', 'dejavu.js')
-    if (existsSync(bin)) {
-      return bin
+    const folder = join(dir, 'node_modules', ...PACKAGE.split('/'))
+    if (nameOf(folder) === PACKAGE && existsSync(join(folder, 'bin', 'dejavu.js'))) {
+      return { bin: join(folder, 'bin', 'dejavu.js') }
     }
+    const plain = join(dir, 'node_modules', 'dejavu')
+    other ??= existsSync(plain) ? plain : undefined
     if (dirname(dir) === dir) {
-      return undefined
+      return { other }
     }
   }
 }
 
-const bin = findDejavu(project)
+const { bin, other } = findDejavu(project)
 if (!bin) {
+  const setUp = 'Ask the AI agent to "set up Dejavu in this project", then restart the agent.'
   console.error(
-    `Dejavu is not installed in ${project}. Ask the AI agent to "set up Dejavu in this project", then restart the agent.`,
+    other
+      ? `Dejavu is not installed in ${project}. ${other} is a different package, so it was not started: Dejavu is ${PACKAGE}. ${setUp}`
+      : `Dejavu is not installed in ${project}. ${setUp}`,
   )
   process.exit(1)
 }

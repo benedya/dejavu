@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { CONFIG_FILE, FOLDER, IGNORED } from '#config'
 
 const PACKAGE = fileURLToPath(new URL('..', import.meta.url))
+const NAME: string = JSON.parse(readFileSync(join(PACKAGE, 'package.json'), 'utf8')).name
 const posix = (path: string) => path.split('\\').join('/')
 
 /** Adds Dejavu to an app, all inside its dejavu folder: the config, journeys and git ignores. Returns what it did. */
@@ -11,9 +12,9 @@ export function init(root: string, { baseUrl, journeys }: { baseUrl: string; jou
   const done: string[] = []
   const folder = join(root, FOLDER)
   mkdirSync(folder, { recursive: true })
-  // The app's node_modules/dejavu when Dejavu is installed there: pnpm keeps the real files under a path that changes
-  // with each version, and the editor should not lose the schema on an update.
-  const installed = join(root, 'node_modules', 'dejavu', 'schema')
+  // The app's node_modules/@benedya/dejavu when Dejavu is installed there: pnpm keeps the real files under a path that
+  // changes with each version, and the editor should not lose the schema on an update.
+  const installed = join(root, 'node_modules', ...NAME.split('/'), 'schema')
   const schemas = posix(relative(folder, existsSync(installed) ? installed : join(PACKAGE, 'schema')))
   const shown = (path: string) => posix(relative(root, path))
 
