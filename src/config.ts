@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import type { Config } from '#types/config'
 import type { ConfigFile } from '#types/config-file'
@@ -63,5 +63,3 @@ export const ENV_FILE = `${FOLDER}/${ENV_NAME}`
 
 /** What git should ignore in the dejavu folder. */
 export const IGNORED = ['report/', '.token', '.env']
-
-export const readConfigText = (file: string) => readFileSync(file, 'utf8')

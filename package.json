@@ -30,8 +30,7 @@
     "test": "vitest run",
     "format": "biome check --write",
     "format:check": "biome check",
-    "prepack": "npm run build",
-    "pack": "npm pack --pack-destination build"
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
