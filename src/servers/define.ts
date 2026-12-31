@@ -1,6 +1,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import type { ToolDefinition } from '#types/tool-definition'
+import { VERSION } from '#version'
 
 /** A refused connection arrives as an AggregateError without a message: one error per address tried. */
 function messageOf(error: unknown): string {
@@ -9,8 +10,6 @@ function messageOf(error: unknown): string {
   }
   return (error as Error).message || String(error)
 }
-
-const VERSION = '0.1.0'
 
 /** An MCP server from a list of tools. Objects are returned as structured content and as JSON text. */
 export function defineServer(

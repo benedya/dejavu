@@ -15,6 +15,7 @@ import { isPageConnector } from '#types/connector'
 import type { Journey } from '#types/journey'
 import type { Step } from '#types/step'
 import type { ToolCall } from '#types/tool-call'
+import { VERSION } from '#version'
 
 export const CALL_TIMEOUT = 15_000
 const CONNECT_TIMEOUT = 60_000 // npx may have to download a server first.
@@ -110,7 +111,7 @@ export class Connectors {
   constructor(private readonly options: ConnectorOptions = {}) {}
 
   async add(name: string, connector: Connector): Promise<Tool[]> {
-    const client = new Client({ name: 'dejavu', version: '0.1.0' })
+    const client = new Client({ name: 'dejavu', version: VERSION })
     const transport = await transportFor(connector, this.options)
     let stderr = ''
     if (transport instanceof StdioClientTransport) {

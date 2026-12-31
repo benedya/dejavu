@@ -15,6 +15,7 @@ import { builtins } from '#servers/index'
 import { init } from '#setup'
 import type { BuiltinName } from '#types/builtin-name'
 import type { Journey } from '#types/journey'
+import { VERSION } from '#version'
 
 /** How long --watch waits after each action, so that someone can follow it. */
 const WATCH_DELAY = 2000
@@ -115,7 +116,7 @@ const duration = (value: string) => {
 
 const program = new Command('dejavu')
   .description('End-to-end testing for the UI and the system state behind it')
-  .version('0.1.0')
+  .version(VERSION)
 
 program
   .command('run')
