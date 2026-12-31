@@ -1,9 +1,31 @@
 {
   "name": "@benedya/dejavu",
   "version": "0.1.0",
-  "description": "End-to-end testing for the UI and the system state behind it",
+  "description": "Record end-to-end tests with an AI agent, checking the UI and the backend behind it, and replay them without one",
   "type": "module",
   "license": "MIT",
+  "author": "benedya",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/benedya/dejavu.git"
+  },
+  "homepage": "https://github.com/benedya/dejavu#readme",
+  "bugs": {
+    "url": "https://github.com/benedya/dejavu/issues"
+  },
+  "keywords": [
+    "testing",
+    "e2e",
+    "end-to-end",
+    "playwright",
+    "mcp",
+    "ai-agent",
+    "claude",
+    "qa"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22"
   },
