@@ -61,15 +61,12 @@ test('explains a bad connector without noise', () => {
   expect(problems(journey('  - name: A\n    do: [{ goto: / }]', rest)).join('\n')).toMatch('must be one of http')
 })
 
-test('tells an older journey the new names', () => {
+test('rejects the old names sources and source', () => {
   const old = journey(
     '  - name: A\n    expect: { backend: [{ source: db, tool: query, expect: { rowCount: 1 } }] }',
     'sources:\n  db: { builtin: http, url: http://x }\n',
   )
-  expect(problems(old)).toEqual([
-    'x.journey.yaml:4: sources: is now called connectors',
-    'x.journey.yaml:7: steps[0].expect.backend[0].source: is now called connector',
-  ])
+  expect(problems(old)).toEqual(expect.arrayContaining(['x.journey.yaml:4: sources: unknown field']))
 })
 
 test('asks a journey that acts on the page for a page connector', () => {

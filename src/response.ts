@@ -108,13 +108,13 @@ export function formatResponse({ method, url, status, body }: SeenResponse): str
  * Passes when any response to the request fits. Otherwise it names the fields of the last one that do not, and only
  * those, so the report shows no more of the body than the check is about.
  */
+/** The responses to requests with the check's method, or all of them when it names none. */
+const sameMethod = (check: ResponseCheck, seen: SeenResponse[]) =>
+  seen.filter((response) => check.method === undefined || response.method === check.method.toUpperCase())
+
 /** The responses to the request that the check is about, oldest first. */
 export const matchingResponses = (check: ResponseCheck, seen: SeenResponse[]) =>
-  seen.filter(
-    (response) =>
-      (check.method === undefined || response.method === check.method.toUpperCase()) &&
-      urlMismatch(response.url, check.url) === null,
-  )
+  sameMethod(check, seen).filter((response) => urlMismatch(response.url, check.url) === null)
 
 export function judgeResponse(check: ResponseCheck, seen: SeenResponse[] | null): Mismatch[] {
   const about = describeRequest(check)
@@ -123,9 +123,7 @@ export function judgeResponse(check: ResponseCheck, seen: SeenResponse[] | null)
   }
   const sent = matchingResponses(check, seen)
   if (!sent.length) {
-    const other = listResponses(
-      seen.filter((response) => check.method === undefined || response.method === check.method.toUpperCase()),
-    )
+    const other = listResponses(sameMethod(check, seen))
     return [
       {
         path: about,

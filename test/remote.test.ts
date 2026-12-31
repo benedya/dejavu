@@ -22,6 +22,14 @@ test.each([
     'a direct call to the browser',
     journey('do: [{ mcp: { connector: browser, tool: browser_evaluate, args: { function: "() => 1" } } }]'),
   ],
+  [
+    'a direct call to the browser in a page check',
+    journey('expect: { ui: [{ mcp: { connector: browser, tool: browser_evaluate, args: {} } }] }'),
+  ],
+  [
+    'a direct call to the browser in a capture',
+    journey('capture: { x: { from: mcp, call: { connector: browser, tool: browser_evaluate, args: {} } } }'),
+  ],
   ['setup', journey('do: [{ goto: / }]', 'setup: [{ name: S, do: [{ goto: / }] }]\n')],
   ['an environment variable in a step', journey('do: [{ goto: "/${env.HOME}" }]')],
   ['an environment variable in vars', journey('do: [{ goto: / }]', 'vars: { x: "${env.HOME}" }\n')],

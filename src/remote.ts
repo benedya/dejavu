@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { parse } from 'yaml'
 import { CONFIG_FILE, ENV_FILE } from '#config'
-import { Connectors } from '#connectors'
+import { Connectors, pageCalls } from '#connectors'
 import { createScope } from '#execute'
 import { appGuide, guide, instructions } from '#guide'
 import { interpolate, references } from '#interpolate'
@@ -43,12 +43,7 @@ export function assertAllowed(journey: Journey, envKeys: string[] = []): void {
   }
   // A direct call to the page connector could run any code in its browser, so only the short forms are allowed.
   for (const step of journey.steps) {
-    const direct = [
-      ...(step.do ?? []).map(({ mcp }) => mcp),
-      ...(step.expect?.ui ?? []).map(({ mcp }) => mcp),
-      ...Object.values(step.capture ?? {}).map(({ call }) => call),
-    ]
-    if (direct.some(Boolean)) {
+    if (pageCalls(step).length) {
       throw new Error('mcp actions, checks and captures are not allowed here. Add them by hand')
     }
   }

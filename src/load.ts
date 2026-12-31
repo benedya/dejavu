@@ -16,9 +16,6 @@ const ajv = new Ajv({ allErrors: true, strict: false, verbose: true })
 const validateJourney = ajv.compile(journeySchema)
 const validateConfig = ajv.compile(configSchema)
 
-/** Old field names, so that an older journey gets told what to write instead. */
-const RENAMED: Record<string, string> = { sources: 'connectors', source: 'connector' }
-
 export interface Problem {
   path: (string | number)[]
   message: string
@@ -47,11 +44,8 @@ function describe(error: ErrorObject, root: unknown): Problem {
     .map((part) => (/^\d+$/.test(part) ? Number(part) : part))
   const params = error.params as Record<string, unknown>
   switch (error.keyword) {
-    case 'additionalProperties': {
-      const field = String(params.additionalProperty)
-      const renamed = RENAMED[field]
-      return { path: [...path, field], message: renamed ? `is now called ${renamed}` : 'unknown field' }
-    }
+    case 'additionalProperties':
+      return { path: [...path, String(params.additionalProperty)], message: 'unknown field' }
     case 'oneOf': {
       const keys = (error.schema as { required: string[] }[]).map((option) => option.required[0])
       return { path, message: `needs exactly one of ${keys.join(', ')}` }
@@ -85,17 +79,7 @@ function schemaProblems(validate: ValidateFunction, value: unknown): Problem[] {
         !/\/oneOf\/\d+\//.test(error.schemaPath) &&
         // "does not have a valid form" adds nothing once a deeper error says why.
         (error.keyword !== 'anyOf' ||
-          !errors.some((other) => other !== error && other.instancePath.startsWith(`${error.instancePath}/`))) &&
-        // A missing new field is explained by the old one, which says it was renamed.
-        !(
-          error.keyword === 'required' &&
-          errors.some(
-            (other) =>
-              other.keyword === 'additionalProperties' &&
-              other.instancePath === error.instancePath &&
-              RENAMED[String(other.params.additionalProperty)] === error.params.missingProperty,
-          )
-        ),
+          !errors.some((other) => other !== error && other.instancePath.startsWith(`${error.instancePath}/`))),
     )
     .map((error) => describe(error, value))
     .filter((problem, _, all) => {

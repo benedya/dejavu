@@ -13,6 +13,7 @@ import { builtins } from '#servers/index'
 import type { Connector } from '#types/connector'
 import { isPageConnector } from '#types/connector'
 import type { Journey } from '#types/journey'
+import type { Step } from '#types/step'
 import type { ToolCall } from '#types/tool-call'
 
 export const CALL_TIMEOUT = 15_000
@@ -186,6 +187,14 @@ export class Connectors {
   }
 }
 
+/** A step's direct calls to the page connector: its `mcp` actions and checks, and its `mcp` captures. */
+export const pageCalls = (step: Step): ToolCall[] =>
+  [
+    ...(step.do ?? []).map(({ mcp }) => mcp),
+    ...(step.expect?.ui ?? []).map(({ mcp }) => mcp),
+    ...Object.values(step.capture ?? {}).map(({ call }) => call),
+  ].filter((call) => call !== undefined)
+
 /** Finds a misspelled tool before the browser does anything. */
 export function assertTools(journey: Journey, connectors: Connectors): void {
   for (const step of [...(journey.setup ?? []), ...journey.steps, ...(journey.teardown ?? [])]) {
@@ -195,15 +204,8 @@ export function assertTools(journey: Journey, connectors: Connectors): void {
     for (const check of step.expect?.backend ?? []) {
       connectors.assertUsable(check, 'check')
     }
-    const onPage = [
-      ...(step.do ?? []).map(({ mcp }) => mcp),
-      ...(step.expect?.ui ?? []).map(({ mcp }) => mcp),
-      ...Object.values(step.capture ?? {}).map(({ call }) => call),
-    ]
-    for (const call of onPage) {
-      if (call) {
-        connectors.assertUsable(call, 'page')
-      }
+    for (const call of pageCalls(step)) {
+      connectors.assertUsable(call, 'page')
     }
   }
 }
