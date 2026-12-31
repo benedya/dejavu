@@ -28,15 +28,7 @@ export class InvalidJourney extends Error {
   }
 }
 
-/** Built-in connectors that were removed, and what to use instead. */
-const REMOVED: Record<string, string> = {
-  mailpit:
-    'mailpit is no longer built in. Check emails through an MCP server for your mail system, added as { mcp: { command } } or { mcp: { url } }',
-  postgres:
-    'postgres is no longer built in. Check the database through an MCP server such as OctoQuery (https://github.com/benedya/octoquery): db: { mcp: { url: "http://localhost:3100/mcp" } }',
-}
-
-function describe(error: ErrorObject, root: unknown): Problem {
+function describe(error: ErrorObject): Problem {
   const path = error.instancePath
     .split('/')
     .slice(1)
@@ -52,16 +44,8 @@ function describe(error: ErrorObject, root: unknown): Problem {
     }
     case 'anyOf':
       return { path, message: 'does not have a valid form' }
-    case 'enum': {
-      const value = path.reduce<unknown>(
-        (at, part) => (at as Record<string | number, unknown> | undefined)?.[part],
-        root,
-      )
-      if (path.at(-1) === 'builtin' && typeof value === 'string' && REMOVED[value]) {
-        return { path, message: REMOVED[value] }
-      }
+    case 'enum':
       return { path, message: `must be one of ${(params.allowedValues as unknown[]).join(', ')}` }
-    }
     default:
       return { path, message: error.message ?? 'is not valid' }
   }
@@ -81,16 +65,7 @@ function schemaProblems(validate: ValidateFunction, value: unknown): Problem[] {
         (error.keyword !== 'anyOf' ||
           !errors.some((other) => other !== error && other.instancePath.startsWith(`${error.instancePath}/`))),
     )
-    .map((error) => describe(error, value))
-    .filter((problem, _, all) => {
-      // A removed built-in says what to use instead. The other ways the entry does not fit add nothing.
-      const removed = all.find((other) => Object.values(REMOVED).includes(other.message))
-      if (!removed || problem === removed) {
-        return true
-      }
-      const entry = String(removed.path.slice(0, -1))
-      return !(String(problem.path) === entry || String(problem.path).startsWith(`${entry},`))
-    })
+    .map(describe)
     .filter(
       (problem, index, all) =>
         all.findIndex((other) => other.message === problem.message && String(other.path) === String(problem.path)) ===

@@ -8,8 +8,6 @@ export const FOLDER = 'dejavu'
 const CONFIG_NAME = 'config.yaml'
 /** The app's own settings for Dejavu, as messages name it. */
 export const CONFIG_FILE = `${FOLDER}/${CONFIG_NAME}`
-/** Where the config used to be, so an older app is told how to move. */
-const OLD_CONFIG_FILE = 'dejavu.config.yaml'
 
 /**
  * Looks for dejavu/config.yaml in the folder and then in each parent, the way git finds .git. Inside the dejavu folder,
@@ -23,11 +21,6 @@ export function findConfigFile(from: string): string | undefined {
     }
     if (basename(folder) === FOLDER && existsSync(join(folder, CONFIG_NAME))) {
       return join(folder, CONFIG_NAME)
-    }
-    if (existsSync(join(folder, OLD_CONFIG_FILE))) {
-      throw new Error(
-        `${join(folder, OLD_CONFIG_FILE)} is from an older Dejavu, which now keeps everything in a ${FOLDER}/ folder. Move it to ${CONFIG_FILE}, the journeys to ${FOLDER}/journeys, and .env.dejavu to ${FOLDER}/.env. Then delete dejavu-report/ and move .dejavu/token to ${FOLDER}/.token`,
-      )
     }
     if (dirname(folder) === folder) {
       return undefined

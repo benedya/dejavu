@@ -61,7 +61,7 @@ test('explains a bad connector without noise', () => {
   expect(problems(journey('  - name: A\n    do: [{ goto: / }]', rest)).join('\n')).toMatch('must be one of http')
 })
 
-test('rejects the old names sources and source', () => {
+test('rejects unknown fields such as sources and source', () => {
   const old = journey(
     '  - name: A\n    expect: { backend: [{ source: db, tool: query, expect: { rowCount: 1 } }] }',
     'sources:\n  db: { builtin: http, url: http://x }\n',
@@ -75,16 +75,6 @@ test('asks a journey that acts on the page for a page connector', () => {
   ])
   const two = 'connectors: { a: { builtin: playwright }, b: { builtin: playwright } }\n'
   expect(problems(journey('  - name: A\n    do: [{ goto: / }]', two)).join()).toMatch('has 2 page connectors')
-})
-
-test.each([
-  ['postgres', 'postgres is no longer built in. Check the database through an MCP server such as OctoQuery'],
-  ['mailpit', 'mailpit is no longer built in. Check emails through an MCP server for your mail system'],
-])('points a journey that still uses the built-in %s to an MCP server', (builtin, message) => {
-  const rest = `connectors: { browser: { builtin: playwright }, db: { builtin: ${builtin}, url: "x://x" } }\n`
-  expect(problems(journey('  - name: A\n    do: [{ goto: / }]', rest))).toEqual([
-    `x.journey.yaml:3: connectors.db.builtin: ${message}${builtin === 'postgres' ? ' (https://github.com/benedya/octoquery): db: { mcp: { url: "http://localhost:3100/mcp" } }' : ', added as { mcp: { command } } or { mcp: { url } }'}`,
-  ])
 })
 
 test('takes baseUrl and connectors from the config, and lets a journey replace one by name', () => {
