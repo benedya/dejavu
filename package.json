@@ -12,7 +12,7 @@
   },
   "imports": {
     "#*": {
-      "source": "./src/*.ts",
+      "dejavu-source": "./src/*.ts",
       "default": "./dist/*.js"
     }
   },
