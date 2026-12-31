@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { findLiterals } from '#authoring'
-import { interpolate, refuseQuotes } from '#interpolate'
+import { interpolate, safeInQuery } from '#interpolate'
 
 const scope = {
   env: { SET: 'yes', EMPTY: '' },
@@ -36,12 +36,22 @@ test('finds literals that only work in this run', () => {
   expect(findLiterals({ q: '${vars.email}', n: 17 }, scope)).toEqual({ certain: [], possible: [] })
 })
 
-test('keeps a value with a quote out of the text of a query', () => {
-  const quoted = { ...scope, captured: { ...scope.captured, name: "O'Brien" } }
-  expect(interpolate("where id = '${captured.sku}'", quoted, refuseQuotes)).toBe("where id = 'ABC-123'")
-  expect(() => interpolate("where name = '${captured.name}'", quoted, refuseQuotes)).toThrow(
-    '${captured.name} is "O\'Brien", which has a quote or backslash',
+test('lets only safe characters from the run into the text of a query', () => {
+  const values = (captured: Record<string, string>) => ({ ...scope, captured: { ...scope.captured, ...captured } })
+  const safe = ['ABC-123', '42', 'guest+lq3x9a@test.local', '2026-12-31T10:00:00.000Z', 'Zoë', '0b6f2c1e-4d1a-4c2b']
+  for (const value of safe) {
+    expect(interpolate("where id = '${captured.x}'", values({ x: value }), safeInQuery)).toBe(`where id = '${value}'`)
+  }
+  const unsafe = ["O'Brien", '1 OR 1=1', '1;delete', 'a--b', 'a\\b', '"x"', '1/*x*/', '(1)']
+  for (const value of unsafe) {
+    expect(() => interpolate('where id = ${captured.x}', values({ x: value }), safeInQuery)).toThrow(
+      'which could change the query',
+    )
+  }
+  // A whole query from the run is refused too, and env values are the person's own.
+  expect(() => interpolate('${captured.x}', values({ x: 'select 1' }), safeInQuery)).toThrow()
+  expect(interpolate("where name = '${env.NAME}'", { ...scope, env: { NAME: "O'Brien" } }, safeInQuery)).toBe(
+    "where name = 'O'Brien'",
   )
-  expect(interpolate('${captured.name}', quoted, refuseQuotes)).toBe("O'Brien") // A whole value is not text in a query.
-  expect(interpolate("where name = '${captured.name}'", quoted)).toBe("where name = 'O'Brien'")
+  expect(interpolate("where name = '${captured.x}'", values({ x: "O'Brien" }))).toBe("where name = 'O'Brien'")
 })

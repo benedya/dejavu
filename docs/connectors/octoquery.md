@@ -36,5 +36,5 @@ query as text:
 - **Read-only:** it runs each query in a read-only transaction. Give it a database user that can only read, too.
 - **Writing:** a `setup` or `teardown` that writes needs a second OctoQuery with `MCP_READ_ONLY=false` and a user that
   can write, kept to a test environment. The demo runs both, as `db_read` and `db_write`.
-- **Values inside a query:** there are no query parameters, so Dejavu refuses a captured value or var with a quote or a
-  backslash inside a query.
+- **Values inside a query:** there are no query parameters, so a captured value or var inside a query may hold only
+  letters, digits and `@ . _ + : -`. Dejavu refuses anything else.

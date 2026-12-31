@@ -29,7 +29,7 @@ it as `${captured.name}`.
 - **How long it lives:** until the end of this run of this journey. Other journeys and later runs don't see it.
 - **Checked early:** `dejavu validate` reports a `${captured.name}` used before the step that captures it.
 
-In a query, put the value in quotes, as above. A captured value with a quote or a backslash is then refused, so the page
-can't change the query.
+In a query, a captured value may hold only letters, digits and `@ . _ + : -`, so the page can't change the query.
+Put it in quotes all the same, as above, when the column holds text.
 
 [Journey files](../journeys.md#capture-values-from-the-page) list every field of a capture.

@@ -44,7 +44,10 @@ export function interpolate<T>(value: T, scope: Scope, guard?: Guard): T {
   if (typeof value === 'string') {
     const whole = /^\$\{([^}]*)\}$/.exec(value)
     if (whole) {
-      return resolve(parse(whole[1]!), scope) as T
+      const reference = parse(whole[1]!)
+      const resolved = resolve(reference, scope)
+      guard?.(reference, typeof resolved === 'object' ? JSON.stringify(resolved) : String(resolved))
+      return resolved as T
     }
     return value.replace(REFERENCE, (_token, inside?: string) => {
       if (inside === undefined) {
@@ -67,16 +70,19 @@ export function interpolate<T>(value: T, scope: Scope, guard?: Guard): T {
 }
 
 /**
- * For a tool that takes the whole query as text, such as OctoQuery's SQL tools. A value that the run produced goes into
- * that text as it is, so one with a quote or a backslash could end the string early and change the query.
+ * For a tool that takes the whole query as text, such as OctoQuery's SQL tools. A value that the run produced, from the
+ * page or from vars, goes into that text as it is, so it may hold only characters that cannot change the query: letters,
+ * digits and @ . _ + : and a single -. That still fits ids, emails, dates and codes such as ABC-123.
  */
-export const refuseQuotes: Guard = ({ space, key }, text) => {
+const SAFE_IN_QUERY = /^(?:[\p{L}\p{N}@._+:]|-(?!-))*$/u
+
+export const safeInQuery: Guard = ({ space, key }, text) => {
   if (space !== 'captured' && space !== 'vars') {
     return
   }
-  if (/['"\\`]/.test(text)) {
+  if (!SAFE_IN_QUERY.test(text)) {
     throw new Error(
-      `\${${space}.${key}} is ${JSON.stringify(text)}, which has a quote or backslash, so it cannot go into the text of an argument`,
+      `\${${space}.${key}} is ${JSON.stringify(text.slice(0, 100))}, which could change the query. In a query, a captured value or var may hold only letters, digits and @ . _ + : -. Capture just the part you need, for example with regex`,
     )
   }
 }

@@ -154,7 +154,9 @@ A call to any connector, such as the database or the API, and what its answer mu
 | `exists: true` / `absent: true` | the value is there and not null / is missing or null |
 | `gt` / `lt` | greater / less than |
 
-A value inside a `query` or `sql` argument is refused if it has a quote or a backslash, because it could change the query.
+Inside a `query` or `sql` argument, a captured value or var may hold only letters, digits and `@ . _ + : -`, and no `--`.
+Anything else could change the query, so the check fails and says so. Capture just the part you need, for example with
+`regex`.
 
 ### capture: values from the page
 

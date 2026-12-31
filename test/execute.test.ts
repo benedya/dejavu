@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { Connectors } from '#connectors'
-import { createScope, runBackendCheck } from '#execute'
+import { createScope, runBackendCheck, runStep } from '#execute'
 
 let calls = 0
 const api = createServer((_request, response) => {
@@ -42,6 +42,18 @@ test('refuses a tool that can change data, and one that does not exist', async (
   await expect(runBackendCheck({ scope, connectors }, { ...check, tool: 'nope' })).rejects.toThrow(
     'It has: get, request',
   )
+})
+
+test('keeps a value from the page that could change a query out of a backend check and a call', async () => {
+  const page = createScope({})
+  page.captured.id = '1 OR 1=1'
+  const query = { connector: 'api', tool: 'get', args: { path: '/job', query: 'where id = ${captured.id}' } }
+  await expect(runBackendCheck({ scope: page, connectors }, { ...query, expect: {} })).rejects.toThrow(
+    'could change the query',
+  )
+  await expect(
+    runStep({ scope: page, connectors, baseUrl: 'http://127.0.0.1' }, { name: 'S', call: [query] }),
+  ).rejects.toThrow('could change the query')
 })
 
 test('talks to an external MCP server over stdio', async () => {

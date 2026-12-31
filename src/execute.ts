@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { Browser } from '#browser'
 import { assertTools, CALL_TIMEOUT, Connectors } from '#connectors'
-import { interpolate, refuseQuotes } from '#interpolate'
+import { interpolate, safeInQuery } from '#interpolate'
 import { maskDeep, maskError, masker, maskFiles } from '#mask'
 import { compare, readPath } from '#match'
 import { milliseconds, poll } from '#poll'
@@ -87,19 +87,22 @@ export function createScope(journey: Pick<Journey, 'vars'>, env: Scope['env'] = 
 }
 
 /** Calls a verifier until it passes or `within` is over. Returns the failure, if any, and the last result. */
+/** A query written as text, as OctoQuery takes it, has no parameters, so this run's values go into the text itself. */
+function interpolateArgs(args: ToolCall['args'], scope: Scope): ToolCall['args'] {
+  return Object.fromEntries(
+    Object.entries(args ?? {}).map(([name, value]) => [
+      name,
+      interpolate(value, scope, ['query', 'sql'].includes(name) ? safeInQuery : undefined),
+    ]),
+  )
+}
+
 export async function runBackendCheck(
   { scope, connectors }: Pick<Context, 'scope' | 'connectors'>,
   raw: BackendCheck,
 ): Promise<{ result: unknown; failure?: Failure }> {
   const { connector, tool, expect } = interpolate({ ...raw, args: undefined }, scope)
-  // A query written as text, as OctoQuery takes it, has no parameters, so this run's values go into the text itself.
-  const args = Object.fromEntries(
-    Object.entries(raw.args ?? {}).map(([name, value]) => [
-      name,
-      interpolate(value, scope, ['query', 'sql'].includes(name) ? refuseQuotes : undefined),
-    ]),
-  )
-  const call: ToolCall = { connector, tool, args }
+  const call: ToolCall = { connector, tool, args: interpolateArgs(raw.args, scope) }
   connectors.assertUsable(call, 'check')
 
   const attempt = async (): Promise<{ result?: unknown; mismatches: Mismatch[]; error?: string }> => {
@@ -184,7 +187,9 @@ export async function runStep(context: Context, step: Step, id = ''): Promise<vo
   }
 
   for (const [index, raw] of (step.call ?? []).entries()) {
-    await attempt('call', index, `${raw.connector}.${raw.tool}`, async () => connectors.call(interpolate(raw, scope)))
+    await attempt('call', index, `${raw.connector}.${raw.tool}`, async () =>
+      connectors.call({ ...interpolate({ ...raw, args: undefined }, scope), args: interpolateArgs(raw.args, scope) }),
+    )
   }
   // A response check sees the responses to the requests made from here on, so it listens before the actions.
   const listens = (step.expect?.ui ?? []).some((check) => check.response)
