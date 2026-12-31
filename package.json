@@ -1,6 +1,6 @@
 {
   "name": "@benedya/dejavu",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Record end-to-end tests with an AI agent, checking the UI and the backend behind it, and replay them without one",
   "type": "module",
   "license": "MIT",
