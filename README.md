@@ -48,30 +48,19 @@ All the docs are listed in [docs](docs/README.md).
 
 ### Manual installation
 
-#### 1. Build Dejavu
+#### 1. Install Dejavu
 
-Dejavu is not on npm yet, and the npm package called `dejavu` is a different project. So build it from this
-repository:
-
-```bash
-git clone https://github.com/benedya/dejavu.git && cd dejavu
-npm install
-make pack                                   # writes build/benedya-dejavu-0.1.0.tgz
-```
-
-#### 2. Install it in your app
-
-Copy the package into the app, so that the lock file points to a file that is committed with it, and install it with
-your package manager:
+Install it in your app as a dev dependency, not globally, so each project keeps its own version:
 
 ```bash
 cd /path/to/your-app
-mkdir -p dejavu/vendor && cp /path/to/dejavu/build/benedya-dejavu-0.1.0.tgz dejavu/vendor/
-npm i -D ./dejavu/vendor/benedya-dejavu-0.1.0.tgz   # or pnpm add -D, or yarn add -D
-npx dejavu browser                                  # the browser, once per computer
+npm i -D @benedya/dejavu   # or pnpm add -D, or yarn add -D
+npx dejavu browser         # the browser, once per computer
 ```
 
-#### 3. Create the dejavu/ folder
+The npm package called plain `dejavu` is a different project.
+
+#### 2. Create the dejavu/ folder
 
 ```bash
 npx dejavu init --base-url http://localhost:5173
@@ -101,7 +90,7 @@ connectors:
 Write `${env.APP_URL:-http://localhost:5173}` instead, if CI or a teammate runs the app somewhere else.
 [docs/config.md](docs/config.md) describes every field.
 
-#### 4. Install the plugin
+#### 3. Install the plugin
 
 Install the Dejavu plugin as in step 1 of [Using an AI agent](#using-an-ai-agent), then restart the agent. It gives the
 agent the recording tools and the recording skill. The plugin's MCP server runs the Dejavu you installed in step 2.

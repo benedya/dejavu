@@ -18,7 +18,7 @@ command fails, show its error to the person and stop: do not try another way.
 test -f dejavu/config.yaml && echo set-up
 ```
 
-If it prints `set-up`, go to step 6.
+If it prints `set-up`, go to step 5.
 
 ## 2. Ask for the address
 
@@ -31,25 +31,16 @@ Send this, with nothing added, and wait for the answer:
 
 The answer is the go-ahead. Use the address as the person gave it.
 
-## 3. Build Dejavu
+## 3. Install Dejavu
 
-Dejavu is not on npm yet: the npm package called `dejavu` is a different project, so never install `dejavu` by name.
-Run the script next to this file, from the project. It writes the package to `dejavu/vendor/`, so the lock file points to
-a file that is committed with the project, and prints its path:
-
-```bash
-sh <this skill's folder>/scripts/pack-dejavu.sh
-```
-
-## 4. Install it
-
-Use the package manager of the lock file, with the path that step 3 printed:
+Dejavu's package is `@benedya/dejavu`. Never install plain `dejavu`: that is a different project. Install it in the
+project, not globally, with the package manager of the lock file:
 
 | Lock file | Command |
 | --- | --- |
-| `package-lock.json` | `npm install -D <path>` |
-| `pnpm-lock.yaml` | `pnpm add -D <path>` |
-| `yarn.lock` | `yarn add -D <path>` |
+| `package-lock.json` | `npm install -D @benedya/dejavu` |
+| `pnpm-lock.yaml` | `pnpm add -D @benedya/dejavu` |
+| `yarn.lock` | `yarn add -D @benedya/dejavu` |
 
 If the project's own instructions that you already have, such as `AGENTS.md` or `CLAUDE.md`, say that package commands
 run somewhere else, such as in a container, run this one there. Everything else runs here, on this computer, because
@@ -59,15 +50,15 @@ Dejavu and its browser run here. Then download the browser:
 npx --no-install dejavu browser
 ```
 
-## 5. Create the dejavu/ folder
+## 4. Create the dejavu/ folder
 
 ```bash
 npx --no-install dejavu init --base-url <the address>
 ```
 
-## 6. Connect the Dejavu MCP server
+## 5. Connect the Dejavu MCP server
 
-If you came with the **Dejavu plugin**, it provides the server already: skip to step 7. Otherwise run the line for the
+If you came with the **Dejavu plugin**, it provides the server already: skip to step 6. Otherwise run the line for the
 AI agent you are, once:
 
 ```bash
@@ -77,7 +68,7 @@ codex mcp add dejavu -- npx --no-install dejavu mcp     # Codex
 
 If it says that `dejavu` already exists, that is fine.
 
-## 7. Finish
+## 6. Finish
 
 Send this, and stop:
 

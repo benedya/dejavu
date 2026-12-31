@@ -5,6 +5,9 @@ and the system behind it. An AI agent (such as Claude or Codex) writes journeys 
 can edit them by hand. Check them with `npx dejavu validate` and run them with `npx dejavu run <name>`. The
 [JSON Schema](../schema/journey.schema.json) gives editors completion.
 
+A journey file can run code on your computer: its connectors start programs, and an `mcp` action can run scripts in the
+browser. Treat it like a test file, and replay only journeys you trust.
+
 ## Example
 
 Cut down from the demo shop's guest checkout:

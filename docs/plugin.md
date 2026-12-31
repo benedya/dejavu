@@ -65,10 +65,9 @@ Ask the agent: "Set up Dejavu in this project." The [setup-dejavu skill](../skil
 
 1. Stops early if `dejavu/config.yaml` already exists.
 2. Asks for the address of your app. Your answer is the go-ahead.
-3. Builds Dejavu from its repository and puts the package in `dejavu/vendor/`.
-4. Installs that file as a dev dependency, and downloads the browser.
-5. Runs `dejavu init`, which creates the `dejavu/` folder with its config.
-6. Asks you to restart the agent.
+3. Installs `@benedya/dejavu` as a dev dependency of the project, and downloads the browser.
+4. Runs `dejavu init`, which creates the `dejavu/` folder with its config.
+5. Asks you to restart the agent.
 
 The restart is needed because the script already ran, and stopped, when the agent started. Now it finds Dejavu.
 
