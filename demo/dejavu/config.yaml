@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../../schema/config.schema.json
+# yaml-language-server: $schema=../../schema/config.schema.json
 # What every journey of the shop shares. A journey can add a connector, or replace one with the same name.
 baseUrl: ${env.APP_URL:-http://localhost:3000}
 journeys: journeys

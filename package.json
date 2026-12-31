@@ -23,7 +23,7 @@
     "skills"
   ],
   "workspaces": [
-    "examples/shop"
+    "demo"
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && node scripts/write-schema.js",

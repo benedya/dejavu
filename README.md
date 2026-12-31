@@ -147,7 +147,7 @@ git clone git@github.com:benedya/dejavu.git && cd dejavu
 npm install
 npm run build
 npx playwright install chromium
-cd examples/shop
+cd demo
 make run-demo                       # starts the shop
 make watch JOURNEY=guest-checkout   # replays the guest checkout in a browser
 ```

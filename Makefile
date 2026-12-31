@@ -1,4 +1,4 @@
-# The framework itself. The demo shop, and its commands, are in examples/shop.
+# The framework itself. The demo shop, and its commands, are in demo/.
 .PHONY: build test format pack
 
 build:
