@@ -15,7 +15,8 @@ A journey can check the response to such a request, such as the POST behind a "P
 
 - **What it sees:** the page's fetch and XHR requests, and page loads, in the same tab, during that step only.
 - **How:** Playwright listens from outside the page, so your app isn't changed.
-- **When it passes:** when any response that matches `method` and `url` also fits `status` and `body`.
+- **When it passes:** when any response that matches `method` and `url` also fits `status` and `body`, within 5
+  seconds. For a slow request, see [how to wait longer](wait-longer.md).
 - **Exact values:** a bare value means equals, so `customer.name: John` passes only for John. Case counts, `201` and `"201"`
   are the same, and `${vars.name}` works too.
 

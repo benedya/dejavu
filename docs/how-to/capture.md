@@ -16,7 +16,8 @@ it as `${captured.name}`.
         - connector: db
           tool: sql_shop_read
           args: { query: "select status from orders where id = '${captured.orderId}'" }
-          expect: { rows[0].status: confirmed }
+          expect:
+            rows[0].status: confirmed
 ```
 
 - **Where from:** the page (its URL, an element's text, a field's value or an attribute), a connector tool's answer
