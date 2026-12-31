@@ -1,5 +1,5 @@
-import type { Target } from './target.js'
-import type { ToolCall } from './tool-call.js'
+import type { Target } from '#types/target'
+import type { ToolCall } from '#types/tool-call'
 
 export interface Capture {
   from: 'url' | 'text' | 'value' | 'attribute' | 'mcp'

@@ -1,4 +1,4 @@
-import type { Connector } from './connector.js'
+import type { Connector } from '#types/connector'
 
 /** The settings with every default filled in, and every path absolute. */
 export interface Config {

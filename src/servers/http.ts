@@ -1,4 +1,4 @@
-import { defineServer } from './define.js'
+import { defineServer } from '#servers/define'
 
 interface Request {
   path: string

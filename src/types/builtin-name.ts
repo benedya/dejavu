@@ -1,3 +1,3 @@
-import type { builtins } from '../servers/index.js'
+import type { builtins } from '#servers/index'
 
 export type BuiltinName = keyof typeof builtins

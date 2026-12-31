@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util'
-import type { Json } from './types/json.js'
-import type { Matcher } from './types/matcher.js'
-import type { Mismatch } from './types/mismatch.js'
-import type { Scalar } from './types/scalar.js'
+import type { Json } from '#types/json'
+import type { Matcher } from '#types/matcher'
+import type { Mismatch } from '#types/mismatch'
+import type { Scalar } from '#types/scalar'
 
 const PATH = /\.?([^.[\]]+)|\[(\d+)\]/y
 

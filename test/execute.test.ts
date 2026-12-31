@@ -2,8 +2,8 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { Connectors } from '../src/connectors.js'
-import { createScope, runBackendCheck } from '../src/execute.js'
+import { Connectors } from '#connectors'
+import { createScope, runBackendCheck } from '#execute'
 
 let calls = 0
 const api = createServer((_request, response) => {

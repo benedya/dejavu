@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { compare, mismatch, readPath } from '../src/match.js'
+import { compare, mismatch, readPath } from '#match'
 
 const result = { rows: [{ id: 12, status: 'pending', note: null, tags: ['a', 'b'] }] }
 

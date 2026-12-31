@@ -9,11 +9,11 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
 import { chromium } from '@playwright/test'
-import { builtins } from './servers/index.js'
-import type { Connector } from './types/connector.js'
-import { isPageConnector } from './types/connector.js'
-import type { Journey } from './types/journey.js'
-import type { ToolCall } from './types/tool-call.js'
+import { builtins } from '#servers/index'
+import type { Connector } from '#types/connector'
+import { isPageConnector } from '#types/connector'
+import type { Journey } from '#types/journey'
+import type { ToolCall } from '#types/tool-call'
 
 export const CALL_TIMEOUT = 15_000
 const CONNECT_TIMEOUT = 60_000 // npx may have to download a server first.

@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { storedZip } from '../src/browser.js'
-import { masker, maskFiles, readZip, secretsFor } from '../src/mask.js'
-import { assertAllowed } from '../src/remote.js'
-import type { Journey } from '../src/types/journey.js'
+import { storedZip } from '#browser'
+import { masker, maskFiles, readZip, secretsFor } from '#mask'
+import { assertAllowed } from '#remote'
+import type { Journey } from '#types/journey'
 
 describe('masking', () => {
   it('masks a secret as written, inside JSON and inside a URL', () => {

@@ -1,6 +1,6 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import type { ToolDefinition } from '../types/tool-definition.js'
+import type { ToolDefinition } from '#types/tool-definition'
 
 /** A refused connection arrives as an AggregateError without a message: one error per address tried. */
 function messageOf(error: unknown): string {

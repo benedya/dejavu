@@ -1,7 +1,7 @@
-import type { ResponseCheck } from './response-check.js'
-import type { Target } from './target.js'
-import type { TextMatcher } from './text-matcher.js'
-import type { ToolCall } from './tool-call.js'
+import type { ResponseCheck } from '#types/response-check'
+import type { Target } from '#types/target'
+import type { TextMatcher } from '#types/text-matcher'
+import type { ToolCall } from '#types/tool-call'
 
 /** Exactly one check is set, plus an optional `within`. */
 export interface UiCheck {

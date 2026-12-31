@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { editedText, toYaml } from '../src/authoring.js'
-import type { Step } from '../src/types/step.js'
+import { editedText, toYaml } from '#authoring'
+import type { Step } from '#types/step'
 
 const text = `name: Shop
 # About the journey.

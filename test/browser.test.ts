@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { locatorCode, resultOf } from '../src/browser.js'
+import { locatorCode, resultOf } from '#browser'
 
 test('writes a target as a Playwright locator', () => {
   expect(locatorCode({ role: 'button', name: 'Add to cart', exact: true })).toBe(

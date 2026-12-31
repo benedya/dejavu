@@ -1,5 +1,5 @@
-import type { Failure } from './failure.js'
-import type { Phase } from './phase.js'
+import type { Failure } from '#types/failure'
+import type { Phase } from '#types/phase'
 
 export interface StepResult {
   phase: Phase

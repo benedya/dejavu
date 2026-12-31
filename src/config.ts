@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
-import type { Config } from './types/config.js'
-import type { ConfigFile } from './types/config-file.js'
+import type { Config } from '#types/config'
+import type { ConfigFile } from '#types/config-file'
 
 /** Everything Dejavu keeps in an app is in this folder, in the app's root: the config, journeys, test data and reports. */
 export const FOLDER = 'dejavu'

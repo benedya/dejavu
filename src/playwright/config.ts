@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from '@playwright/test'
-import { readOptions } from './options.js'
+import { readOptions } from '#playwright/options'
 
 const { reportDir, workers, retries } = readOptions()
 

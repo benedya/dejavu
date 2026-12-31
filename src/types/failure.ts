@@ -1,6 +1,6 @@
-import type { Mismatch } from './mismatch.js'
-import type { SeenResponse } from './seen-response.js'
-import type { ToolCall } from './tool-call.js'
+import type { Mismatch } from '#types/mismatch'
+import type { SeenResponse } from '#types/seen-response'
+import type { ToolCall } from '#types/tool-call'
 
 export interface Failure {
   message: string

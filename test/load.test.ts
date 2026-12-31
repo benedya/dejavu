@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { InvalidJourney, parseJourney } from '../src/load.js'
+import { InvalidJourney, parseJourney } from '#load'
 
 const problems = (yaml: string): string[] => {
   try {

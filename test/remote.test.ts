@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { parse } from 'yaml'
-import { resolveConfig } from '../src/config.js'
-import { assertAllowed, loadToken, startRemoteServer } from '../src/remote.js'
-import type { Journey } from '../src/types/journey.js'
+import { resolveConfig } from '#config'
+import { assertAllowed, loadToken, startRemoteServer } from '#remote'
+import type { Journey } from '#types/journey'
 
 // A journey as it arrives over HTTP, before the config fills in the app and the connectors.
 const journey = (steps: string, top = '') => parse(`name: X\n${top}steps:\n  - name: A\n    ${steps}`) as Journey

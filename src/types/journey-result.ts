@@ -1,4 +1,4 @@
-import type { StepResult } from './step-result.js'
+import type { StepResult } from '#types/step-result'
 
 export interface JourneyResult {
   name: string

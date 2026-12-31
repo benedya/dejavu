@@ -1,5 +1,5 @@
-import type { Json } from './json.js'
-import type { Scalar } from './scalar.js'
+import type { Json } from '#types/json'
+import type { Scalar } from '#types/scalar'
 
 export interface Matcher {
   equals?: Json

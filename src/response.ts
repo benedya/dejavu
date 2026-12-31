@@ -1,8 +1,8 @@
-import { compare, describeMatcher, mismatch } from './match.js'
-import type { Mismatch } from './types/mismatch.js'
-import type { ResponseCheck } from './types/response-check.js'
-import type { SeenResponse } from './types/seen-response.js'
-import type { TextMatcher } from './types/text-matcher.js'
+import { compare, describeMatcher, mismatch } from '#match'
+import type { Mismatch } from '#types/mismatch'
+import type { ResponseCheck } from '#types/response-check'
+import type { SeenResponse } from '#types/seen-response'
+import type { TextMatcher } from '#types/text-matcher'
 
 /**
  * Starts keeping the responses to the page's own requests (fetch, XHR and documents), with their bodies. The body is

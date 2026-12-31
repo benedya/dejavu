@@ -1,5 +1,5 @@
-import type { Json } from './types/json.js'
-import type { Scope } from './types/scope.js'
+import type { Json } from '#types/json'
+import type { Scope } from '#types/scope'
 
 export interface Reference {
   space: string

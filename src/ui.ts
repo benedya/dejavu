@@ -1,8 +1,8 @@
-import { describeRequest } from './response.js'
-import type { Action } from './types/action.js'
-import type { Target } from './types/target.js'
-import type { ToolCall } from './types/tool-call.js'
-import type { UiCheck } from './types/ui-check.js'
+import { describeRequest } from '#response'
+import type { Action } from '#types/action'
+import type { Target } from '#types/target'
+import type { ToolCall } from '#types/tool-call'
+import type { UiCheck } from '#types/ui-check'
 
 /** How the journey's actions and checks are described in reports and in the progress panel. */
 

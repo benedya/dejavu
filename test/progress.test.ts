@@ -1,9 +1,9 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { runJourney } from '../src/execute.js'
-import { planJourney } from '../src/progress.js'
-import type { Journey } from '../src/types/journey.js'
+import { runJourney } from '#execute'
+import { planJourney } from '#progress'
+import type { Journey } from '#types/journey'
 
 const api = createServer((_, response) => {
   response.setHeader('content-type', 'application/json')

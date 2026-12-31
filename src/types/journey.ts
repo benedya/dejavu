@@ -1,6 +1,6 @@
-import type { Connector } from './connector.js'
-import type { Scalar } from './scalar.js'
-import type { Step } from './step.js'
+import type { Connector } from '#types/connector'
+import type { Scalar } from '#types/scalar'
+import type { Step } from '#types/step'
 
 export interface Journey {
   $schema?: string

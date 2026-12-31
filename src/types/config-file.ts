@@ -1,4 +1,4 @@
-import type { Connector } from './connector.js'
+import type { Connector } from '#types/connector'
 
 export interface ConfigFile {
   $schema?: string

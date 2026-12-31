@@ -1,4 +1,4 @@
-import type { Kind } from './kind.js'
+import type { Kind } from '#types/kind'
 
 export interface PlanItem {
   id: string

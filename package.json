@@ -10,6 +10,12 @@
   "bin": {
     "dejavu": "bin/dejavu.js"
   },
+  "imports": {
+    "#*": {
+      "source": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "files": [
     "bin",
     "dist",

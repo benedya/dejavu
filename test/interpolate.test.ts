@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { findLiterals } from '../src/authoring.js'
-import { interpolate, refuseQuotes } from '../src/interpolate.js'
+import { findLiterals } from '#authoring'
+import { interpolate, refuseQuotes } from '#interpolate'
 
 const scope = {
   env: { SET: 'yes', EMPTY: '' },

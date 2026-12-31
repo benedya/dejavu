@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { unstableLocators } from '../src/stable.js'
+import { unstableLocators } from '#stable'
 
 test.each([
   { css: '#:r1:' },

@@ -1,9 +1,9 @@
 import { relative } from 'node:path'
 import { styleText } from 'node:util'
 import type { FullResult, Reporter, TestCase, TestError, TestResult } from '@playwright/test/reporter'
-import { formatFailure } from '../execute.js'
-import type { JourneyResult } from '../types/journey-result.js'
-import { readOptions } from './options.js'
+import { formatFailure } from '#execute'
+import { readOptions } from '#playwright/options'
+import type { JourneyResult } from '#types/journey-result'
 
 type Style = Parameters<typeof styleText>[0]
 const paint = (style: Style, text: string) =>

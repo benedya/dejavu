@@ -1,4 +1,4 @@
-import type { PlanStep } from './plan-step.js'
+import type { PlanStep } from '#types/plan-step'
 
 export interface Plan {
   name: string

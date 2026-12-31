@@ -1,10 +1,10 @@
 import { dirname, relative } from 'node:path'
 import { test } from '@playwright/test'
-import { formatFailure, runJourney, timeBudget } from '../execute.js'
-import { loadConfig, loadJourney } from '../load.js'
-import { secretsFor } from '../mask.js'
-import { openPanel } from '../panel.js'
-import { readOptions } from './options.js'
+import { formatFailure, runJourney, timeBudget } from '#execute'
+import { loadConfig, loadJourney } from '#load'
+import { secretsFor } from '#mask'
+import { openPanel } from '#panel'
+import { readOptions } from '#playwright/options'
 
 const { files, root, headed, delay } = readOptions()
 

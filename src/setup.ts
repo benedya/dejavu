@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CONFIG_FILE, FOLDER, IGNORED } from './config.js'
+import { CONFIG_FILE, FOLDER, IGNORED } from '#config'
 
 const PACKAGE = fileURLToPath(new URL('..', import.meta.url))
 const posix = (path: string) => path.split('\\').join('/')

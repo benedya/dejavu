@@ -1,4 +1,4 @@
-import type { PlanItem } from './plan-item.js'
+import type { PlanItem } from '#types/plan-item'
 
 export interface PlanStep {
   id: string
