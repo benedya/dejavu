@@ -25,7 +25,7 @@ If it prints `set-up`, go to step 5.
 Send this, with nothing added, and wait for the answer:
 
 > I'll install Dejavu and its browser as dev dependencies, create a `dejavu/` folder with its config, and connect the
-> Dejavu MCP server, after which you restart me. Nothing outside `dejavu/`, `package.json` and the lock file changes.
+> Dejavu MCP server. Nothing outside `dejavu/`, `package.json` and the lock file changes.
 >
 > What is the address of your front end, for example http://localhost:3000?
 
@@ -72,6 +72,5 @@ If it says that `dejavu` already exists, that is fine.
 
 Send this, and stop:
 
-> Dejavu is set up for <the address>. Restart me in this folder so that I can use its recording tools, then say
-> "record a journey". To check the database or an API too, add a connector to `dejavu/config.yaml`; test users go in
-> `dejavu/.env`, which you fill in yourself.
+> Dejavu is set up for <the address>. Say "record a journey" to record your first one. To check the database or an
+> API too, add a connector to `dejavu/config.yaml`; test users go in `dejavu/.env`, which you fill in yourself.

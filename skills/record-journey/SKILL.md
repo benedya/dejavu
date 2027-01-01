@@ -50,6 +50,10 @@ checks are not available there. If you have neither, Dejavu is not set up or not
 use the **setup-dejavu** skill, which installs it, creates its folder and connects the Dejavu MCP server. If you do not
 have that skill, point the person to the manual steps in the Dejavu README, and stop.
 
+**Open the browser straight away.** When the person asks to add or edit a journey, open Dejavu's browser at once, so
+they can watch it from the first step: `start_journey` for a new journey, `open_journey` for a saved one. Do not ask
+whether to open it. It is a visible window, unless the Dejavu MCP server was started with `--headless`.
+
 ## Edit a saved journey
 
 Use this when the person asks to edit, change or update a journey that is already saved. It needs `open_journey`, so
@@ -79,11 +83,15 @@ Follow these steps exactly, in this order. Do not read the journey file, explore
 ## Start
 
 1. Call `get_started`. In the person's browser it also returns the app's address, the journey connectors with their tools, and an example file.
-2. Ask what the journey should be called and what it should prove, in one question.
+2. **Dejavu's browser:** call `start_journey` now, before any question, with a short name taken from the request, such
+   as `guest-checkout` for "record the guest checkout", and what it should prove if the request says. Ask for the name
+   first only if the request gives nothing to go by. If you learn before the first step that the flow types in data
+   that needs `vars`, call `start_journey` again with them: no step is lost yet.
+   **The person's browser:** ask what the journey should be called and what it should prove, in one question.
 3. **The person's browser:** open the app's address if needed. If the browser has leftovers, such as
    saved data or a signed-in user, say so: the replay starts with a clean browser. Offer to clear them, or to
    record the steps that get there.
-   **Dejavu's browser:** call `start_journey`, with `vars` for data that the flow types in. The app's address and its connectors
+   **Dejavu's browser:** `start_journey` takes `vars` for data that the flow types in. The app's address and its connectors
    come from `dejavu/config.yaml`, so leave `baseUrl` out unless the person names another app. Use `add_connector`
    only for a server that the config does not have.
    **Test data:** `get_started` and `start_journey` list the names in the app's `dejavu/.env`, such as
@@ -224,6 +232,6 @@ Sum up the step, then offer the choices:
 
    > The journey is saved, and its first replay passed. Run it without AI, from the project folder:
    > ```
-   > npx dejavu run create-item
+   > npx dejavu run create-item --watch
    > ```
-   > Add `--watch` to watch it in a browser.
+   > Leave out `--watch` to run it without a browser window, as in CI.
