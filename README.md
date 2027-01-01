@@ -15,7 +15,7 @@ deterministic flow that you can replay later without AI.
 - **Extend it with MCP.** Plug in any part of your system you want to check, such as a database or an API, through its
   MCP server.
 
-All the docs are listed in [docs](docs/README.md).
+See [a more detailed diagram](docs/components.md) of all the components.
 
 ## Requirements
 
@@ -28,73 +28,66 @@ All the docs are listed in [docs](docs/README.md).
 
 ## Installation
 
-### Using an AI agent
+### Step 1: Install the plugin
 
-1. Install the Dejavu plugin. It holds the two skills, `setup-dejavu` and `record-journey`, and the Dejavu MCP server,
-   the small program that gives the agent its recording tools.
+The Dejavu plugin holds the two skills, `setup-dejavu` and `record-journey`, and the Dejavu MCP server, the small
+program that gives the agent its recording tools.
 
-   | AI agent | Install |
-   | --- | --- |
-   | Claude Code | `claude plugin marketplace add benedya/dejavu`, then `claude plugin install dejavu@dejavu` |
-   | Claude desktop app | In the plugin directory, **Add marketplace** `benedya/dejavu`, then install **dejavu** |
-   | Codex | `codex plugin marketplace add benedya/dejavu`, then install **dejavu** from the plugin directory |
-   | Others | See [How the plugin works](docs/plugin.md#other-ai-agents) |
+| AI agent | Install |
+| --- | --- |
+| Claude Code | `claude plugin marketplace add benedya/dejavu`, then `claude plugin install dejavu@dejavu` |
+| Claude / Codex desktop app | In the plugin directory, **Add marketplace** `benedya/dejavu`, then install **dejavu** |
+| Codex CLI | `codex plugin marketplace add benedya/dejavu`, then install **dejavu** from `/plugins` |
+| Others | See [How the plugin works](docs/plugin.md#other-ai-agents) |
 
-2. Start the agent in your project's folder, and ask: "Set up Dejavu in this project." It asks for your app's address,
-   then installs Dejavu and its browser, and creates the `dejavu/` folder. It changes nothing outside `dejavu/`,
-   `package.json` and the lock file.
-3. Restart the agent when it asks you to, so that the Dejavu MCP server starts.
+### Step 2: Install Dejavu in your project
 
-Run `claude plugin update dejavu@dejavu` to get a newer plugin.
+Choose one of the two ways.
 
-### Manual installation
+#### With your AI agent
 
-#### 1. Install Dejavu
+Start the agent in your project's folder, and ask: "Set up Dejavu in this project." It asks for your app's address,
+then installs Dejavu and its browser, and creates the `dejavu/` folder. It changes nothing outside `dejavu/`,
+`package.json` and the lock file.
 
-Install it in your app as a dev dependency, not globally, so each project keeps its own version:
+#### Manually
 
-```bash
-cd /path/to/your-app
-npm i -D @benedya/dejavu   # or pnpm add -D, or yarn add -D
-npx dejavu browser         # the browser, once per computer
-```
+1. Install Dejavu in your app as a dev dependency, not globally, so each project keeps its own version. The npm package
+   called plain `dejavu` is a different project.
 
-The npm package called plain `dejavu` is a different project.
+   ```bash
+   cd /path/to/your-app
+   npm i -D @benedya/dejavu   # or pnpm add -D, or yarn add -D
+   npx dejavu browser         # the browser, once per computer
+   ```
 
-#### 2. Create the dejavu/ folder
+2. Create the `dejavu/` folder. It changes nothing outside it.
 
-```bash
-npx dejavu init --base-url http://localhost:5173
-```
+   ```bash
+   npx dejavu init --base-url http://localhost:5173
+   ```
 
-`init` makes a `dejavu/` folder and changes nothing outside it:
+   ```
+   dejavu/
+     config.yaml      the app's address and connectors
+     journeys/        the journeys, read by `run`, and where recordings are saved
+     .gitignore       ignores the three below
+     .env             test data, such as users and passwords, when you add it
+     report/          reports of the last run
+     .token           the side panel's token, when you use it
+   ```
 
-```
-dejavu/
-  config.yaml      the app's address and connectors
-  journeys/        the journeys, read by `run`, and where recordings are saved
-  .gitignore       ignores the three below
-  .env             test data, such as users and passwords, when you add it
-  report/          reports of the last run
-  .token           the side panel's token, when you use it
-```
+   `dejavu/config.yaml` starts with the browser as its only connector, which is all a first journey needs:
 
-`dejavu/config.yaml` starts with the browser as its only connector, which is all a first journey needs:
+   ```yaml
+   baseUrl: http://localhost:5173
+   journeys: journeys
+   connectors:
+     browser: { builtin: playwright }   # Microsoft's Playwright MCP drives the page
+   ```
 
-```yaml
-baseUrl: http://localhost:5173
-journeys: journeys
-connectors:
-  browser: { builtin: playwright }   # Microsoft's Playwright MCP drives the page
-```
-
-Write `${env.APP_URL:-http://localhost:5173}` instead, if CI or a teammate runs the app somewhere else.
-[docs/config.md](docs/config.md) describes every field.
-
-#### 3. Install the plugin
-
-Install the Dejavu plugin as in step 1 of [Using an AI agent](#using-an-ai-agent), then restart the agent. It gives the
-agent the recording tools and the recording skill. The plugin's MCP server runs the Dejavu you installed in step 1.
+   Write `${env.APP_URL:-http://localhost:5173}` instead, if CI or a teammate runs the app somewhere else.
+   [docs/config.md](docs/config.md) describes every field.
 
 ## How to use it
 
@@ -104,8 +97,6 @@ agent the recording tools and the recording skill. The plugin's MCP server runs 
    time, and saves the journey in `dejavu/journeys/`.
 
 To change a saved journey later, type "Edit the <name> journey".
-
-[docs/journeys.md](docs/journeys.md) describes every field of a journey file.
 
 ## Test data and secrets
 
@@ -166,6 +157,10 @@ with a panel where you can pause and step through it. Use it only to look: the w
 
 After a run, `dejavu/report/html/index.html` shows each failure with a screenshot and a trace. The exit code is 0 when
 all passed, 1 when a journey failed, and 2 when the journeys could not run.
+
+## Documentation
+
+More information is available in [the docs](docs/README.md).
 
 ## License
 
