@@ -19,10 +19,11 @@ All the docs are listed in [docs](docs/README.md).
 
 ## Requirements
 
-- **Node 22 or newer**, with npm, and **git** to fetch Dejavu from GitHub.
+- **Node 22 or newer**, with npm. The demo also needs **git**.
 - **Your app running** where Dejavu can reach it, for example on `http://localhost:5173`.
 - **An AI agent** such as Claude Code or Codex, only to set up and record. Replaying needs no AI.
-- **Chromium for Playwright**, which `npx dejavu browser` downloads once per computer. The setup skill does it for you.
+- **Chromium for Playwright**, downloaded once per computer. You do this during installation, after Dejavu is installed. The
+  setup skill does it for you.
 - **Optional:** an MCP server for each backend part you want to check, such as a database.
 
 ## Installation
@@ -44,7 +45,7 @@ All the docs are listed in [docs](docs/README.md).
    `package.json` and the lock file.
 3. Restart the agent when it asks you to, so that the Dejavu MCP server starts.
 
- Run `claude plugin update dejavu@dejavu` to get a newer plugin.
+Run `claude plugin update dejavu@dejavu` to get a newer plugin.
 
 ### Manual installation
 
@@ -93,7 +94,7 @@ Write `${env.APP_URL:-http://localhost:5173}` instead, if CI or a teammate runs 
 #### 3. Install the plugin
 
 Install the Dejavu plugin as in step 1 of [Using an AI agent](#using-an-ai-agent), then restart the agent. It gives the
-agent the recording tools and the recording skill. The plugin's MCP server runs the Dejavu you installed in step 2.
+agent the recording tools and the recording skill. The plugin's MCP server runs the Dejavu you installed in step 1.
 
 ## How to use it
 
